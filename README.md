@@ -54,7 +54,7 @@ git clone YOUR_REPOSITORY_URL
 Navigate to the project directory:
 
 ```bash
-cd nebula
+cd Nebula-v3
 ```
 
 Install dependencies:
