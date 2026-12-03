@@ -1,6 +1,6 @@
 import "../../global.css";
 
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import {
   DarkTheme,
   DefaultTheme,
@@ -20,10 +20,12 @@ import { setupPlayer } from "../services/setupPlayer";
 import { useFonts } from "expo-font";
 
 SplashScreen.preventAutoHideAsync();
+
 const queryClient = new QueryClient();
+const MAX_WAIT_MS = 3000;
 
 function ThemedNavigation() {
-  const [loaded] = useFonts({
+  const [fontsLoaded, fontError] = useFonts({
     SpotifyMixLight: require("../../assets/fonts/SpotifyMix-Light.ttf"),
     SpotifyMixRegular: require("../../assets/fonts/SpotifyMix-Regular.ttf"),
     SpotifyMixMedium: require("../../assets/fonts/SpotifyMix-Medium.ttf"),
@@ -32,6 +34,8 @@ function ThemedNavigation() {
     SpotifyMixExtraBlack: require("../../assets/fonts/SpotifyMix-Black.ttf"),
     SpotifyMixUltra: require("../../assets/fonts/SpotifyMix-Ultra.ttf"),
   });
+
+  const [authReady, setAuthReady] = useState(false);
 
   const { mode } = useThemeMode();
   const [background, card, text, border, primary] = useCSSVariable([
@@ -60,19 +64,35 @@ function ThemedNavigation() {
     },
   };
 
-  const { isAuthenticated, isLoading } = useUser();
-
+  const { isAuthenticated } = useUser();
+  
   useEffect(() => {
-    useAuthStore.getState().loadToken();
+    let cancelled = false;
+
+    const timer = setTimeout(() => {
+      if (!cancelled) setAuthReady(true);
+    }, MAX_WAIT_MS);
+
+    Promise.resolve(useAuthStore.getState().loadToken())
+      .catch(() => {})
+      .finally(() => {
+        clearTimeout(timer);
+        if (!cancelled) setAuthReady(true);
+      });
+
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
   }, []);
 
-  useEffect(() => {
-    if (!isLoading && loaded) {
-      SplashScreen.hideAsync();
-    }
-  }, [isLoading, loaded]);
+  const appReady = (fontsLoaded || !!fontError) && authReady;
 
-  if (!loaded || isLoading) return null;
+  useEffect(() => {
+    if (appReady) SplashScreen.hideAsync();
+  }, [appReady]);
+
+  if (!appReady) return null;
 
   return (
     <ThemeProvider value={navigationTheme}>

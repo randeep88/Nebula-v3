@@ -8,6 +8,7 @@ import { Image, StyleSheet, Text, View } from "react-native";
 import { PanGestureHandler } from "react-native-gesture-handler";
 import { Button } from "panelui-native";
 import { useNetworkStatus } from "@/src/hooks/useNetworkStatus";
+import { ACCENT } from "@/src/app/(tabs)/(search)";
 
 const MiniPlayer = ({ bottom }: { bottom: number }) => {
   const { next, previous, togglePlayPause, playing, activeItem, currentSong } =
@@ -101,7 +102,7 @@ const MiniPlayer = ({ bottom }: { bottom: number }) => {
               <MaterialCommunityIcons
                 name={isSongInLibrary ? "check-circle" : "plus-circle-outline"}
                 size={25}
-                color="white"
+                color={isSongInLibrary ? ACCENT : "white"}
               />
             </Button>
           )}

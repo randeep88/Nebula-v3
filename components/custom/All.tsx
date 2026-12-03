@@ -13,7 +13,11 @@ import MediaCard from "./MediaCard";
 import { ResultKind, rankSearchResults } from "@/src/utils/searchRanking";
 import MaterialCommunityIcons from "@expo/vector-icons/MaterialCommunityIcons";
 import { usePlayer } from "@/src/hooks/usePlayer";
-import { useRouter } from "expo-router";
+import { getSongId, toSongRecent } from "@/src/utils/songUtils";
+import useLastPlayedSong from "@/src/hooks/useLastPlayedSong";
+import { useRecentStore } from "@/src/store/useRecentStore";
+
+type MediaKind = "album" | "artist" | "playlist";
 
 const SECTION_TITLES: Record<ResultKind, string> = {
   song: "Songs",
@@ -35,23 +39,30 @@ const HorizontalSection = memo(
     data,
     type,
     cardWidth,
+    openMedia,
   }: {
     title: string;
     data: any[];
-    type: "artist" | "album" | "playlist";
+    type: MediaKind;
     cardWidth: number;
+    openMedia: (item: any, type: MediaKind) => void;
   }) => (
     <View className="mb-5">
-      <Text className="text-white font-bold text-lg mb-1">{title}</Text>
+      <Text className="text-white font-bold text-lg mb-1 px-4">{title}</Text>
       <ScrollFade size={10}>
         <FlatList
           horizontal
           data={data}
           showsHorizontalScrollIndicator={false}
-          contentContainerStyle={{ gap: 12 }}
-          keyExtractor={(item, index) => item.id ?? String(index)}
+          contentContainerStyle={{ gap: 16, paddingHorizontal: 16 }}
+          keyExtractor={(item, index) => String(item.id ?? index)}
           renderItem={({ item }) => (
-            <MediaCard item={item} width={cardWidth} type={type} />
+            <MediaCard
+              item={item}
+              width={cardWidth}
+              type={type}
+              onPress={() => openMedia(item, type)}
+            />
           )}
         />
       </ScrollFade>
@@ -63,12 +74,15 @@ const All = ({
   data,
   query,
   handlePlaySong,
+  openMedia,
 }: {
   data: any;
   query: string;
   handlePlaySong: (song: any) => void;
+  openMedia: (item: any, type: MediaKind) => void;
 }) => {
-  const router = useRouter();
+  const { updateLastPlayedSong } = useLastPlayedSong();
+  const { addRecent } = useRecentStore();
   const { width } = useWindowDimensions();
   const cardWidth = Math.max(140, width * 0.4);
 
@@ -79,38 +93,22 @@ const All = ({
     [data, query],
   );
 
-  const handleTopRoute = () => {
+  const handleTopPress = () => {
     if (!top || top.kind === "song") return;
-
-    if (top.kind === "artist") {
-      router.push({
-        pathname: "/(tabs)/(search)/artist/[artistId]",
-        params: { artistId: top?.item?.id },
-      });
-    } else if (top.kind === "album") {
-      router.push({
-        pathname: "/(tabs)/(search)/album/[albumId]",
-        params: { albumId: top?.item?.id },
-      });
-    } else if (top.kind === "playlist") {
-      router.push({
-        pathname: "/(tabs)/(search)/playlist/[playlistId]",
-        params: { playlistId: top?.item?.id },
-      });
-    }
+    openMedia(top.item, top.kind);
   };
 
   return (
     <ScrollView
       showsVerticalScrollIndicator={false}
       keyboardShouldPersistTaps="handled"
-      contentContainerStyle={{ paddingBottom: 120 }}
+      contentContainerStyle={{ paddingBottom: 60 }}
     >
       {top && (
-        <View className="mb-5">
+        <View className="mb-5 px-4">
           <Text className="text-white font-bold text-lg mb-1">Top Result</Text>
 
-          <Item onPress={handleTopRoute} variant="muted" className="p-2">
+          <Item onPress={handleTopPress} variant="muted" className="p-2">
             <Item.Media
               className={`size-17 ${top.kind === "artist" ? "rounded-full" : ""}`}
               variant="image"
@@ -130,12 +128,17 @@ const All = ({
                 {subtitleOf(top.kind, top.item)}
               </Item.Description>
             </Item.Content>
+
             {top.kind === "song" && (
               <Item.Actions>
                 <Button
                   variant="ghost"
                   className="rounded-full p-0"
-                  onPress={() => playSong(top?.item, data?.songs)}
+                  onPress={() => {
+                    playSong(top.item, data?.songs);
+                    updateLastPlayedSong(getSongId(top.item));
+                    addRecent(toSongRecent(top.item));
+                  }}
                 >
                   <MaterialCommunityIcons
                     name={
@@ -160,7 +163,7 @@ const All = ({
 
         if (kind === "song") {
           return (
-            <View key={kind} className="mb-5">
+            <View key={kind} className="mb-5 px-4">
               <Text className="text-white font-bold text-lg mb-1">
                 {SECTION_TITLES[kind]}
               </Text>
@@ -180,8 +183,9 @@ const All = ({
             key={kind}
             title={SECTION_TITLES[kind]}
             data={kind === "artist" ? items : items.slice(0, 6)}
-            type={kind}
+            type={kind as MediaKind}
             cardWidth={cardWidth}
+            openMedia={openMedia}
           />
         );
       })}

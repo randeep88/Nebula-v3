@@ -91,20 +91,39 @@ const LibraryContent = () => {
     list?.filter((item) => item?.data?.name?.toLowerCase().includes(query)) ??
     [];
 
-  const artistList = query ? filterByName(artists) : artists;
-  const albumList = query ? filterByName(albums) : albums;
-  const playlistList = query ? filterByName(playlists) : playlists;
+  const collections = items
+    .filter(
+      (item) =>
+        ["artist", "album", "playlist"].includes(item.type) && !!item?.data,
+    )
+    .map((item, index) => ({ item, index }))
+    .sort((a, b) => {
+      const ta = a.item?.addedAt ?? a.index;
+      const tb = b.item?.addedAt ?? b.index;
+      return tb - ta;
+    })
+    .map(({ item }) => item);
+
+  const collectionList = query ? filterByName(collections) : collections;
+
+  const labelOf = (type: string) =>
+    type === "artist" ? "Artist" : type === "album" ? "Album" : "Playlist";
+
+  const pathOf = (type: string) =>
+    `/(tabs)/(library)/${type}/[${type}Id]` as const;
 
   const tabKey = activeTab.toLowerCase();
   const showLiked = !query && (tabKey === "songs" || tabKey === "");
-  const showArtists = tabKey === "" || tabKey === "artists";
-  const showAlbums = tabKey === "" || tabKey === "albums";
-  const showPlaylists = tabKey === "" || tabKey === "playlists";
 
-  const visibleCount =
-    (showArtists ? artistList.length : 0) +
-    (showAlbums ? albumList.length : 0) +
-    (showPlaylists ? playlistList.length : 0);
+  const visibleCount = collectionList.filter((item) =>
+    tabKey === ""
+      ? true
+      : tabKey === "artists"
+        ? item.type === "artist"
+        : tabKey === "albums"
+          ? item.type === "album"
+          : item.type === "playlist",
+  ).length;
 
   const nothingToShow = visibleCount === 0 && !showLiked;
 
@@ -236,68 +255,28 @@ const LibraryContent = () => {
               />
             )}
 
-            {showArtists && (
-              <FlatList
-                scrollEnabled={false}
-                data={artistList}
-                keyExtractor={(item) => item?.id}
-                renderItem={({ item }) => (
-                  <LibraryItem
-                    type="Artist"
-                    name={item?.data?.name}
-                    uri={getImage(item)}
-                    onPress={() =>
-                      router.push({
-                        pathname: "/(tabs)/(library)/artist/[artistId]",
-                        params: { artistId: item?.data?.id },
-                      })
-                    }
-                  />
-                )}
-              />
-            )}
-
-            {showAlbums && (
-              <FlatList
-                scrollEnabled={false}
-                data={albumList}
-                keyExtractor={(item) => item?.id}
-                renderItem={({ item }) => (
-                  <LibraryItem
-                    type="Album"
-                    name={item?.data?.name}
-                    uri={getImage(item)}
-                    onPress={() =>
-                      router.push({
-                        pathname: "/(tabs)/(library)/album/[albumId]",
-                        params: { albumId: item?.data?.id },
-                      })
-                    }
-                  />
-                )}
-              />
-            )}
-
-            {showPlaylists && (
-              <FlatList
-                scrollEnabled={false}
-                data={playlistList}
-                keyExtractor={(item) => item?.id}
-                renderItem={({ item }) => (
-                  <LibraryItem
-                    type="Playlist"
-                    name={item?.data?.name}
-                    uri={getImage(item)}
-                    onPress={() =>
-                      router.push({
-                        pathname: "/(tabs)/(library)/playlist/[playlistId]",
-                        params: { playlistId: item?.data?.id },
-                      })
-                    }
-                  />
-                )}
-              />
-            )}
+            {collectionList
+              .filter((item) => {
+                if (tabKey === "") return true;
+                if (tabKey === "artists") return item.type === "artist";
+                if (tabKey === "albums") return item.type === "album";
+                return item.type === "playlist";
+              })
+              .map((item) => (
+                <LibraryItem
+                  key={item.id}
+                  type={labelOf(item.type)}
+                  name={item?.data?.name}
+                  uri={getImage(item)}
+                  onPress={() =>
+                    router.push({
+                      //@ts-ignore
+                      pathname: pathOf(item.type),
+                      params: { [`${item.type}Id`]: item?.data?.id },
+                    })
+                  }
+                />
+              ))}
 
             {nothingToShow &&
               (query ? (

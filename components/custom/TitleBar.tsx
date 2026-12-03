@@ -1,34 +1,19 @@
 import { useState } from "react";
-import { Image, ScrollView, View } from "react-native";
+import { View } from "react-native";
 import { useRouter } from "expo-router";
-import { Check, ChevronLeft, Download, LogOut } from "lucide-react-native";
-import {
-  Avatar,
-  Button,
-  Drawer,
-  Item,
-  Panelside,
-  Separator,
-  Text,
-} from "panelui-native";
+import { ChevronLeft } from "lucide-react-native";
+import { Avatar, Button, Item, Panelside, Text } from "panelui-native";
 
-import { useLibrary } from "@/src/hooks/useLibrary";
-import useMyPlaylist from "@/src/hooks/useMyPlaylist";
 import useUser from "@/src/hooks/useUser";
-import { AudioQuality, useAudioQuality } from "@/src/store/useAudioQuality";
-
-import EditProfileDialog from "./EditProfileDialog";
+import { AudioQuality } from "@/src/store/useAudioQuality";
 import ExpandableSearch from "./ExpandableSearch";
 import { useNetworkStatus } from "@/src/hooks/useNetworkStatus";
 import CreateMyPlaylistDialog from "./CreateMyPlaylistDialog";
-import LogoutDialog from "./LogoutDialog";
-import { useDownloadQuality } from "@/src/hooks/useDownloadQuality";
-import UserPanel from "./ProfilePanel";
-import ProfilePanel from "./ProfilePanel";
 
 type Tab = "Home" | "Search" | "Library" | "Playlist";
 
 type TitleBarProps = {
+  searchPlaceholder?: string;
   showBackButton?: boolean;
   tabLabel?: string;
   tab?: Tab;
@@ -37,25 +22,6 @@ type TitleBarProps = {
   onSearchChange?: (value: string) => void;
   onSearchSubmit?: () => void;
 };
-
-const qualities: {
-  label: string;
-  value: AudioQuality;
-  description: string;
-}[] = [
-  { label: "Low", value: "48kbps", description: "Data saver" },
-  { label: "Medium", value: "96kbps", description: "Balanced" },
-  {
-    label: "High",
-    value: "160kbps",
-    description: "Great for everyday listening",
-  },
-  {
-    label: "Ultra",
-    value: "320kbps",
-    description: "Best sound, uses more data",
-  },
-];
 
 const getGreeting = () => {
   const hour = new Date().getHours();
@@ -99,6 +65,7 @@ const MenuRow = ({
 );
 
 const TitleBar = ({
+  searchPlaceholder = "",
   showBackButton = false,
   tabLabel,
   tab,
@@ -168,6 +135,7 @@ const TitleBar = ({
           }}
         >
           <ExpandableSearch
+            placeholder={searchPlaceholder}
             value={currentSearchValue}
             onChange={handleSearchChange}
             onSubmit={onSearchSubmit}

@@ -1,17 +1,21 @@
 import { Tabs } from "expo-router";
-import { Pressable, View } from "react-native";
+import { Platform, Pressable, View } from "react-native";
 import { House, Search, Library, ListVideo } from "lucide-react-native";
 import { Panelside } from "panelui-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { LinearGradient } from "expo-linear-gradient";
 import MiniPlayer from "@/components/custom/MiniPlayer";
-import OfflineBanner from "@/components/custom/OfflineBanner";
+import OfflineBanner, {
+  BANNER_CONTENT_HEIGHT,
+} from "@/components/custom/OfflineBanner";
 import ProfilePanel from "@/components/custom/ProfilePanel";
 import { usePlayerStore } from "@/src/store/usePlayerStore";
 import { useEffect, useState } from "react";
 import TrackPlayer from "@rntp/player";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 
-const TAB_HEIGHT = 50;
+const TAB_HEIGHT = 55;
+const ANDROID_FALLBACK_INSET = 16;
 
 const TabButton = (props: any) => (
   <Pressable
@@ -31,41 +35,64 @@ const TabButton = (props: any) => (
 );
 
 export default function TabsLayout() {
+  const currentSong = usePlayerStore((s) => s.currentSong);
   const setCurrentSong = usePlayerStore((s) => s.setCurrentSong);
 
+  const insets = useSafeAreaInsets();
+  const [bannerVisible, setBannerVisible] = useState(false);
+
+  const bottomInset =
+    insets.bottom > 0
+      ? insets.bottom
+      : Platform.OS === "android"
+        ? ANDROID_FALLBACK_INSET
+        : 0;
+
+  const bannerHeight = bannerVisible
+    ? BANNER_CONTENT_HEIGHT + insets.bottom
+    : 0;
+
+  const tabBarHeight = bannerVisible ? TAB_HEIGHT : TAB_HEIGHT + bottomInset;
+  const tabBarPaddingBottom = bannerVisible ? 0 : bottomInset;
+  const playerBottom = bannerHeight + tabBarHeight;
+
+  const LAST_PLAYED_KEY = "lastPlayedSong";
+
   useEffect(() => {
-    const syncFromPlayer = async () => {
+    const restoreLastPlayed = async () => {
       try {
         const track = await TrackPlayer.getActiveMediaItem();
-        if (!track) return;
 
-        const id = String(track.mediaId);
-        const saved = usePlayerStore.getState().songsById[id];
+        if (track) {
+          const id = String(track.mediaId);
+          const saved = usePlayerStore.getState().songsById[id];
 
-        setCurrentSong(
-          saved ?? {
-            id,
-            title: track.title ?? "",
-            artist: track.artist ?? "",
-            url: track.url as string,
-            artwork: track.artworkUrl,
-          },
-        );
+          setCurrentSong(
+            saved ?? {
+              id,
+              name: track.title ?? "",
+              artists: { primary: [{ name: track.artist ?? "" }] },
+              image: [{ url: track.artworkUrl }],
+              downloadUrl: [{ quality: "320kbps", url: track.url as string }],
+            },
+          );
+          return;
+        }
+
+        const raw = await AsyncStorage.getItem(LAST_PLAYED_KEY);
+        if (raw) setCurrentSong(JSON.parse(raw));
       } catch {}
     };
 
-    syncFromPlayer();
+    restoreLastPlayed();
   }, []);
 
-  const insets = useSafeAreaInsets();
-
-  const [bannerVisible, setBannerVisible] = useState(false);
-
-  const BANNER_HEIGHT = bannerVisible ? 55 : 0;
-
-  const tabBottom = insets.bottom + BANNER_HEIGHT;
-
-  const playerBottom = tabBottom + TAB_HEIGHT - BANNER_HEIGHT / 2;
+  useEffect(() => {
+    if (!currentSong) return;
+    AsyncStorage.setItem(LAST_PLAYED_KEY, JSON.stringify(currentSong)).catch(
+      () => {},
+    );
+  }, [currentSong]);
 
   return (
     <Panelside swipeEnabled={false} haptics radius={32} dim={0.55}>
@@ -88,11 +115,11 @@ export default function TabsLayout() {
                 shadowOpacity: 0,
                 backgroundColor: "transparent",
                 position: "absolute",
-                paddingBottom: insets.bottom + 10,
-                bottom: 0,
+                bottom: bannerHeight,
                 left: 0,
                 right: 0,
-                height: TAB_HEIGHT + BANNER_HEIGHT,
+                height: tabBarHeight,
+                paddingBottom: tabBarPaddingBottom,
                 zIndex: 10,
               },
             }}
@@ -153,7 +180,7 @@ export default function TabsLayout() {
               bottom: 0,
               left: 0,
               right: 0,
-              height: 80 + BANNER_HEIGHT,
+              height: playerBottom + 30,
               zIndex: 0,
             }}
           />

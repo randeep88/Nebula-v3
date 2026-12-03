@@ -61,8 +61,15 @@ const fetchDetail = async (type: LibraryType, id: string) => {
   return { type, success: true, id, ...res.data };
 };
 
+const getAddedAt = (entry: any): number => {
+  const raw = entry?.createdAt ?? entry?.addedAt ?? entry?.updatedAt;
+  if (!raw) return 0;
+  const t = typeof raw === "number" ? raw : new Date(raw).getTime();
+  return Number.isFinite(t) ? t : 0;
+};
+
 const buildEntry = (type: LibraryType, id: string, input: LibraryInput) => {
-  const base = { type, success: true, id };
+  const base = { type, success: true, id, addedAt: Date.now() };
   if (typeof input === "object" && input !== null) {
     return { ...base, data: type === "song" ? [input] : input };
   }
@@ -82,9 +89,13 @@ const useLibraryType = (type: LibraryType) => {
     queryFn: async () => {
       const headers = await authHeaders();
       const res = await backendAPI.get(`/library/${path}`, { headers });
+      const rows: any[] = res.data || [];
 
-      const ids: string[] = (res.data || []).map((entry: any) =>
-        String(entry[idField]),
+      const ids: string[] = rows.map((entry: any) => String(entry[idField]));
+
+      // id -> addedAt map backend rows se
+      const addedAtById = new Map<string, number>(
+        rows.map((entry: any) => [String(entry[idField]), getAddedAt(entry)]),
       );
 
       const cached = new Map<string, any>(
@@ -101,7 +112,14 @@ const useLibraryType = (type: LibraryType) => {
         .filter(
           (r): r is PromiseFulfilledResult<any> => r.status === "fulfilled",
         )
-        .map((r) => r.value);
+        .map((r) => {
+          const entry = r.value;
+          const id = String(entry.id);
+          return {
+            ...entry,
+            addedAt: addedAtById.get(id) || entry.addedAt || 0,
+          };
+        });
     },
   });
 
@@ -157,7 +175,9 @@ const useLibraryType = (type: LibraryType) => {
       try {
         const detail = await fetchDetail(type, id);
         queryClient.setQueryData<any[]>(key, (old = []) =>
-          old.map((e) => (String(e.id) === id ? detail : e)),
+          old.map((e) =>
+            String(e.id) === id ? { ...detail, addedAt: e.addedAt } : e,
+          ),
         );
       } catch {}
     },

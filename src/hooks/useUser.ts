@@ -25,11 +25,13 @@ const useUser = () => {
     queryFn: async () => {
       const res = await backendAPI.get("/auth/me", {
         headers: { Authorization: `Bearer ${token}` },
+        timeout: 8000,
       });
       return res.data;
     },
     enabled: !!token && !isOffline,
-    retry: 2,
+    retry: 1,
+    retryDelay: 500,
     staleTime: Infinity,
   });
 
@@ -52,7 +54,7 @@ const useUser = () => {
     }
   }, [token, isError, error, logout]);
 
-  const isAuthenticated = !!token && (!!user?._id || isOffline);
+  const isAuthenticated = !!token;
 
   const isLoading = isTokenLoading || (!!token && isUserPending && !isOffline);
 

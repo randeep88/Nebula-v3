@@ -39,7 +39,7 @@ const PlaylistItem = ({ onPress, data }: Props) => {
   return (
     <>
       <Item className="px-0 py-2" onPress={onPress}>
-        <Item.Media variant="image" className="rounded-sm border size-14">
+        <Item.Media variant="image" className="rounded-sm size-14">
           <Image
             source={{ uri: data?.coverImage }}
             style={{

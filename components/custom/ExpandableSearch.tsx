@@ -10,10 +10,10 @@ import { Search, X } from "lucide-react-native";
 import { useCSSVariable } from "uniwind";
 import type { TextInputInstance } from "react-native";
 
-const SIZE = 40;
 const DURATION = 260;
 
 type ExpandableSearchProps = {
+  size?: number;
   value: string;
   onChange: (text: string) => void;
   onSubmit?: () => void;
@@ -22,6 +22,7 @@ type ExpandableSearchProps = {
 };
 
 const ExpandableSearch = ({
+  size = 40,
   value,
   onChange,
   onSubmit,
@@ -33,13 +34,15 @@ const ExpandableSearch = ({
   const [maxWidth, setMaxWidth] = useState(0);
   const progress = useSharedValue(value ? 1 : 0);
 
+  const SIZE = size;
+
   const [foreground, mutedForeground] = useCSSVariable([
     "--color-foreground",
     "--color-muted-foreground",
   ]) as (string | undefined)[];
 
   const iconColor = foreground ?? "#ffffff";
-  const hintColor = mutedForeground ?? "#9ca3af";
+  const hintColor = "#FFFFFF";
 
   const animate = (to: number) => {
     progress.value = withTiming(to, {

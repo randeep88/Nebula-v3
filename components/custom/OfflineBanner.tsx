@@ -1,5 +1,5 @@
 import { View, Text, StyleSheet } from "react-native";
-import { WifiOff, Wifi } from "lucide-react-native";
+import { WifiOff } from "lucide-react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useNetworkStatus } from "@/src/hooks/useNetworkStatus";
 import { useEffect, useRef, useState } from "react";
@@ -7,6 +7,7 @@ import { useEffect, useRef, useState } from "react";
 const BLUE = "#2563EB";
 const GREEN = "#16A34A";
 const DELAY = 2000;
+export const BANNER_CONTENT_HEIGHT = 25;
 
 const OfflineBanner = ({
   onVisibleChange,
@@ -52,7 +53,11 @@ const OfflineBanner = ({
       pointerEvents="none"
       style={[
         styles.container,
-        { backgroundColor: bg, paddingBottom: insets.bottom, paddingTop: 5 },
+        {
+          backgroundColor: bg,
+          height: BANNER_CONTENT_HEIGHT + insets.bottom,
+          paddingBottom: insets.bottom,
+        },
       ]}
     >
       {isOffline && <WifiOff size={15} color="#fff" />}
@@ -67,10 +72,10 @@ const OfflineBanner = ({
 
 const styles = StyleSheet.create({
   container: {
-    height: 40,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
+    marginTop: 0,
     gap: 8,
   },
   text: {

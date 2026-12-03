@@ -86,7 +86,7 @@ const MediaCard = ({
         style={{ width: "100%", height: undefined, aspectRatio: 1 }}
       >
         <Image
-          source={{ uri: item?.image?.[2]?.url }}
+          source={{ uri: item?.image?.[2]?.url ?? item?.image }}
           style={{ width: "100%", height: "100%" }}
           resizeMode="cover"
         />
@@ -107,7 +107,7 @@ const MediaCard = ({
             }`}
             numberOfLines={1}
           >
-            {item?.name}
+            {item?.name ?? item?.title}
           </Item.Title>
         </View>
         <Item.Description

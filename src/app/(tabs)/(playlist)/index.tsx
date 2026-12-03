@@ -60,14 +60,13 @@ const PlaylistContent = () => {
     <View className="flex-1 bg-background">
       <View className="px-4 gap-4 pb-3" style={{ paddingTop: insets.top + 16 }}>
         <TitleBar
+        searchPlaceholder="Search your playlists..."
           tabLabel="My Playlists"
           tab="Playlist"
           showSearch={!isEmpty}
           searchValue={searchQuery}
           onSearchChange={setSearchQuery}
-          onSearchSubmit={() => {
-            console.log("Library search:", searchQuery);
-          }}
+          onSearchSubmit={() => {}}
         />
       </View>
 

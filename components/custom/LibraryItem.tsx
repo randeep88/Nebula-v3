@@ -24,13 +24,14 @@ const LibraryItem = ({
     <Item className="px-0 py-2" onPress={onPress}>
       <Item.Media
         variant="image"
-        className={`${type === "Artist" ? "rounded-full" : "rounded-sm"}`}
+        className={`${type === "Artist" ? "rounded-full" : "rounded-sm"} p-0 size-14`}
       >
         <Image
           source={localImage ? localImage : uri ? { uri } : undefined}
           style={{
-            width: 55,
-            height: 55,
+            width: "100%",
+            height: "100%",
+            aspectRatio: 1,
             borderRadius: 4,
             backgroundColor: "#27272a",
           }}

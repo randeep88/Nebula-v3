@@ -1,23 +1,22 @@
-import MediaCard from "@/components/custom/MediaCard";
 import TitleBar from "@/components/custom/TitleBar";
 import { useLibrary } from "@/src/hooks/useLibrary";
 import { useRouter } from "expo-router";
-import {
-  AudioLines,
-  Compass,
-  EighthNote,
-  Search,
-  Shuffle,
-} from "lucide-react-native";
+import { AudioLines, EighthNote, Shuffle } from "lucide-react-native";
 import { Button, Item, Loader } from "panelui-native";
 import { useMemo } from "react";
 import { FlatList, Image, ScrollView, Text, View } from "react-native";
+import { getMediaRoute } from "@/src/utils/toRecentItem";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { usePlayer } from "@/src/hooks/usePlayer";
 import MaterialCommunityIcons from "@expo/vector-icons/MaterialCommunityIcons";
 import { useNetworkStatus } from "@/src/hooks/useNetworkStatus";
 import OfflineState from "@/components/custom/OfflineState";
 import EmptyView from "@/components/custom/EmptyView";
+import Songs from "@/components/custom/Songs";
+import RecentsList from "@/components/custom/RecentsList";
+import { RecentItem, useRecentStore } from "@/src/store/useRecentStore";
+import useLastPlayedSong from "@/src/hooks/useLastPlayedSong";
+import { getSongId, toSongRecent } from "@/src/utils/songUtils";
 
 const seededRandom = (seed: number) => {
   let a = seed;
@@ -46,15 +45,12 @@ const dailyShuffle = (list: any[]) => {
 };
 
 const HomeContent = () => {
-  const {
-    isSongPlaying,
-    playSong,
-    playShuffled,
-    togglePlayPause,
-    activeItem,
-    playing,
-  } = usePlayer();
+  const { playSong, playShuffled, togglePlayPause, activeItem, playing } =
+    usePlayer();
 
+  const { addRecent } = useRecentStore();
+
+  const { updateLastPlayedSong } = useLastPlayedSong();
   const { isOffline } = useNetworkStatus();
   const insets = useSafeAreaInsets();
   const router = useRouter();
@@ -73,6 +69,18 @@ const HomeContent = () => {
       onpress: () => router.push("/(tabs)/(playlist)"),
     },
   ];
+  const handleRecentPress = (item: RecentItem) => {
+    addRecent(item);
+
+    if (item.type === "song") {
+      if (!item.data) return;
+      playSong(item.data, [item.data]);
+      updateLastPlayedSong(getSongId(item.data));
+      return;
+    }
+
+    router.push(getMediaRoute(item.type, item.id, "home") as any);
+  };
 
   const dailyMix = useMemo(() => {
     const songs = (libraryItems || [])
@@ -93,62 +101,16 @@ const HomeContent = () => {
       className="flex-1 bg-background"
       contentContainerStyle={{
         paddingTop: insets.top + 16,
-        paddingBottom: 40,
-        paddingHorizontal: 16,
+        paddingBottom: 150,
+        // paddingHorizontal: 16,
         gap: 20,
       }}
     >
-      <TitleBar tab="Home" />
+      <View className="px-4">
+        <TitleBar tab="Home" />
+      </View>
 
-      {activeItem && (
-        <View>
-          <Text className="text-white font-bold text-lg mb-2 tracking-tight">
-            Continue listening
-          </Text>
-          <Item variant="muted" className="p-2">
-            <Item.Media variant="image" className="size-17">
-              <Image
-                source={{
-                  uri: activeItem?.artworkUrl
-                    ? String(activeItem.artworkUrl)
-                    : undefined,
-                }}
-                style={{
-                  width: "100%",
-                  height: "100%",
-                  resizeMode: "contain",
-                }}
-              />
-            </Item.Media>
-            <Item.Content>
-              <Item.Title className="font-semibold text-lg" numberOfLines={1}>
-                {activeItem?.title}
-              </Item.Title>
-              <Item.Description
-                numberOfLines={1}
-                className="text-sm text-white/60"
-              >
-                {activeItem?.artist}
-              </Item.Description>
-            </Item.Content>
-            <Item.Actions className="pe-2">
-              <Button
-                variant="ghost"
-                className="rounded-full p-0"
-                onPress={togglePlayPause}
-              >
-                <MaterialCommunityIcons
-                  name={playing ? "pause" : "play"}
-                  color="white"
-                  size={32}
-                />
-              </Button>
-            </Item.Actions>
-          </Item>
-        </View>
-      )}
-
-      <View className="flex-row justify-center gap-3 px-1.5 w-fit">
+      <View className="flex-row justify-center gap-3 w-fit px-5.5">
         {recent.map((item: any, index: number) => (
           <Item
             key={index}
@@ -169,8 +131,69 @@ const HomeContent = () => {
         ))}
       </View>
 
+      {activeItem && (
+        <View className="px-4">
+          <Item variant="muted" className="p-0">
+            <Item.Media variant="image" className="size-17 rounded-e-none">
+              <Image
+                source={{
+                  uri: activeItem?.artworkUrl
+                    ? String(activeItem.artworkUrl)
+                    : undefined,
+                }}
+                style={{
+                  width: "100%",
+                  height: "100%",
+                  resizeMode: "contain",
+                }}
+              />
+            </Item.Media>
+            <Item.Content className="gap-0">
+              <View className="flex-row items-center gap-1">
+                {playing ? (
+                  <Image
+                    source={require("@/assets/images/gif1.gif")}
+                    style={{ width: 9, height: 9 }}
+                    resizeMode="contain"
+                  />
+                ) : (
+                  <View className="size-2 bg-primary" />
+                )}
+                <Text className="text-primary text-xs font-semibold">
+                  {playing ? "Listening now" : "Continue listening"}
+                </Text>
+              </View>
+              <Item.Title className="font-semibold text-base" numberOfLines={1}>
+                {activeItem?.title}
+              </Item.Title>
+              <Item.Description
+                numberOfLines={1}
+                className="text-xs text-white/60"
+              >
+                {activeItem?.artist}
+              </Item.Description>
+            </Item.Content>
+            <Item.Actions className="pe-2">
+              <Button
+                variant="ghost"
+                className="rounded-full p-0"
+                onPress={togglePlayPause}
+              >
+                <MaterialCommunityIcons
+                  name={playing ? "pause" : "play"}
+                  color="white"
+                  size={30}
+                />
+              </Button>
+            </Item.Actions>
+          </Item>
+        </View>
+      )}
+
+      <RecentsList onPress={handleRecentPress} />
+
       {isLoading ? (
-        <View className="h-full">
+        <View className="h-full mx-4">
           <Loader
             variant="bouncing-bars"
             color="white"
@@ -180,7 +203,7 @@ const HomeContent = () => {
       ) : (
         <>
           {dailyMix.length === 0 && (
-            <View className="items-center jusitfy-center bg-accent rounded-2xl">
+            <View className="items-center jusitfy-center bg-accent rounded-2xl mx-4">
               <EmptyView
                 className="m-10"
                 fill
@@ -199,7 +222,7 @@ const HomeContent = () => {
             </View>
           )}
           {dailyMix.length > 0 && (
-            <View className="mb-6">
+            <View className="mb-6 px-4">
               <View className="flex-row items-center justify-between mb-2">
                 <View>
                   <Text className="text-white font-bold text-lg tracking-tight">
@@ -222,30 +245,26 @@ const HomeContent = () => {
 
               <FlatList
                 scrollEnabled={false}
-                showsHorizontalScrollIndicator={false}
-                showsVerticalScrollIndicator={false}
-                numColumns={2}
-                columnWrapperStyle={{ gap: 12 }}
-                contentContainerStyle={{ paddingBottom: 120, gap: 12 }}
                 data={dailyMix}
-                keyExtractor={(item: any, index) => item.id ?? String(index)}
+                showsVerticalScrollIndicator={false}
+                keyboardShouldPersistTaps="handled"
+                keyExtractor={(item, index) => item.id ?? String(index)}
                 initialNumToRender={8}
                 maxToRenderPerBatch={5}
                 windowSize={5}
                 updateCellsBatchingPeriod={50}
                 removeClippedSubviews
-                renderItem={({ item }: { item: any }) => {
-                  return (
-                    <View style={{ width: "48%" }}>
-                      <MediaCard
-                        isPlaying={isSongPlaying(item)}
-                        item={item}
-                        type="song"
-                        onPress={() => playSong(item, dailyMix)}
-                      />
-                    </View>
-                  );
-                }}
+                renderItem={({ item }) => (
+                  <Songs
+                    item={item}
+                    handlePlaySong={(song: any) => {
+                      playSong(song, dailyMix);
+                      updateLastPlayedSong(getSongId(song));
+                      addRecent(toSongRecent(song));
+                    }}
+                    showAddButton={false}
+                  />
+                )}
               />
             </View>
           )}

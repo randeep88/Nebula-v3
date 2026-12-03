@@ -3,48 +3,30 @@ import {
   Animated,
   FlatList,
   Keyboard,
-  useWindowDimensions,
+  Pressable,
+  StyleSheet,
   View,
 } from "react-native";
 
-import { Chip, Loader, Text } from "panelui-native";
+import { Text } from "panelui-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-
-import Searchbar from "@/components/custom/Searchbar";
-import useLastPlayedSong from "@/src/hooks/useLastPlayedSong";
 import { useDebounce } from "@/src/hooks/useDebounce";
 import { useSearchResults } from "@/src/hooks/useSearchResults";
 import GenreCard from "@/components/custom/GenreCard";
 import TitleBar from "@/components/custom/TitleBar";
-import All from "@/components/custom/All";
-import Songs from "@/components/custom/Songs";
-import MediaCard from "@/components/custom/MediaCard";
-import SearchSuggestions, {
+import {
   Suggestion,
   buildSuggestions,
 } from "@/components/custom/SearchSuggestions";
 import { usePlayerStore } from "@/src/store/usePlayerStore";
-import { usePlayer } from "@/src/hooks/usePlayer";
 import TrendingSearchCard from "@/components/custom/TrendingSearchCard";
 import { useNetworkStatus } from "@/src/hooks/useNetworkStatus";
 import OfflineState from "@/components/custom/OfflineState";
-import { Empty } from "@/components/custom/EmptyView";
+import { useSearchHistory } from "@/src/hooks/useSearchHistory";
+import { useRouter } from "expo-router";
+import PassiveSearchbar from "@/components/custom/PassiveSearchbar";
 
 export let ACCENT = "#007BFD";
-
-const LoaderIcon = () => (
-  <View className="h-full py-50">
-    <Loader variant="bouncing-bars" color="white" className="h-full w-full" />
-  </View>
-);
-
-const tabs = [
-  { label: "All", value: "all" },
-  { label: "Songs", value: "songs" },
-  { label: "Artists", value: "artists" },
-  { label: "Albums", value: "albums" },
-  { label: "Playlists", value: "playlists" },
-];
 
 const genres = [
   {
@@ -169,12 +151,6 @@ export const trendingSearches = [
   },
 ];
 
-const typeByTab = {
-  albums: "album",
-  artists: "artist",
-  playlists: "playlist",
-} as any;
-
 const GENERIC_WORDS = new Set([
   "song",
   "songs",
@@ -207,10 +183,13 @@ const simplifyQuery = (query: string) =>
     .trim();
 
 function SearchContent() {
+  const router = useRouter();
   const { isOffline } = useNetworkStatus();
   if (isOffline) return <OfflineState />;
   const insets = useSafeAreaInsets();
   const scrollY = useRef(new Animated.Value(0)).current;
+
+  const { addToHistory } = useSearchHistory();
 
   const titleOpacity = scrollY.interpolate({
     inputRange: [0, 48],
@@ -223,28 +202,20 @@ function SearchContent() {
     outputRange: [0, -10],
     extrapolate: "clamp",
   });
-  const { width: screenWidth } = useWindowDimensions();
-
-  const gap = 12;
-  const itemWidth = (screenWidth - 32 - gap) / 2;
-
-  const { updateLastPlayedSong } = useLastPlayedSong();
-  const { playSong } = usePlayer();
 
   const searchQuery = usePlayerStore((state) => state.searchQuery);
   const setSearchQuery = usePlayerStore((state) => state.setSearchQuery);
 
-  const [activeTab, setActiveTab] = useState("all");
   const [inputValue, setInputValue] = useState(searchQuery);
 
   const trimmed = inputValue.trim();
+
   const debouncedInput = useDebounce(trimmed, 300);
 
   const suggestionsOpen = trimmed.length > 0 && trimmed !== searchQuery;
   const suggestionQuery = suggestionsOpen ? debouncedInput : "";
 
-  const { data: suggestionData, isFetching: suggestionsFetching } =
-    useSearchResults(suggestionQuery);
+  const { data: suggestionData } = useSearchResults(suggestionQuery);
 
   const builtSuggestions = useMemo(
     () => (suggestionData ? buildSuggestions(suggestionData) : null),
@@ -268,195 +239,13 @@ function SearchContent() {
 
     if (!query) return;
 
+    addToHistory(query);
     setInputValue(query);
     setSearchQuery(query);
-    setActiveTab("all");
     Keyboard.dismiss();
+
+    router.push("/(tabs)/(search)/mainSearch");
   };
-
-  const { data, isPending, isFetching } = useSearchResults(searchQuery);
-
-  const primaryHasResults = hasAnyResults(data);
-
-  const simplified = simplifyQuery(searchQuery);
-
-  const fallbackQuery =
-    searchQuery &&
-    !isPending &&
-    !isFetching &&
-    !primaryHasResults &&
-    simplified &&
-    simplified.toLowerCase() !== searchQuery.toLowerCase()
-      ? simplified
-      : "";
-
-  const { data: fallbackData, isFetching: fallbackFetching } =
-    useSearchResults(fallbackQuery);
-
-  const fallbackHasResults = !!fallbackQuery && hasAnyResults(fallbackData);
-
-  const showingFallback =
-    !!searchQuery && !primaryHasResults && fallbackHasResults;
-
-  const musicData = !searchQuery
-    ? undefined
-    : primaryHasResults
-      ? data
-      : fallbackHasResults
-        ? fallbackData
-        : undefined;
-
-  const effectiveQuery = showingFallback ? fallbackQuery : searchQuery;
-
-  const songs = toArray(musicData?.songs);
-  const albums = toArray(musicData?.albums);
-  const artists = toArray(musicData?.artists);
-  const similarArtists = toArray(musicData?.artists?.similarArtists);
-  const playlists = toArray(musicData?.playlists);
-
-  const activeData =
-    activeTab === "songs"
-      ? songs
-      : activeTab === "albums"
-        ? albums
-        : activeTab === "artists"
-          ? [...artists, ...similarArtists]
-          : activeTab === "playlists"
-            ? playlists
-            : [];
-
-  const handlePlaySong = (song: any) => {
-    playSong(song, songs);
-    updateLastPlayedSong(song?.id);
-  };
-
-  const browse = (note?: string) => (
-    <View className="gap-6">
-      {note ? (
-        <Text size="sm" className="text-muted-foreground">
-          {note}
-        </Text>
-      ) : null}
-
-      <FlatList
-        scrollEnabled={false}
-        data={genres}
-        numColumns={2}
-        showsVerticalScrollIndicator={false}
-        keyboardShouldPersistTaps="handled"
-        ListHeaderComponent={
-          <Text size="xl" weight="semibold" className="mb-1">
-            Browse by mood
-          </Text>
-        }
-        columnWrapperStyle={{ gap: 12 }}
-        contentContainerStyle={{ gap: 12 }}
-        keyExtractor={(item) => item.label}
-        renderItem={({ item }) => (
-          <View style={{ width: "48%" }}>
-            <GenreCard item={item} setSearchQuery={commitSearch} />
-          </View>
-        )}
-      />
-
-      <View className="gap-3 pb-6">
-        <Text size="xl" weight="semibold" className="mb-1">
-          Trending Searches
-        </Text>
-
-        <View className="flex-row flex-wrap gap-3">
-          {trendingSearches.map((item) => (
-            <TrendingSearchCard
-              key={item.label}
-              item={item}
-              setSearchQuery={commitSearch}
-            />
-          ))}
-        </View>
-      </View>
-    </View>
-  );
-
-  let body;
-
-  if (suggestionsOpen) {
-    body = (
-      <SearchSuggestions
-        input={trimmed}
-        suggestions={lastSuggestions.current}
-        loading={debouncedInput !== trimmed || suggestionsFetching}
-        onSelect={commitSearch}
-      />
-    );
-  } else if (!searchQuery) {
-    body = browse();
-  } else if (!musicData) {
-    body =
-      isPending || isFetching || fallbackFetching ? (
-        <LoaderIcon />
-      ) : (
-        browse(`No results for “${searchQuery}”. Try something else:`)
-      );
-  } else if (activeTab === "all") {
-    body = (
-      <All
-        data={musicData}
-        query={effectiveQuery}
-        handlePlaySong={handlePlaySong}
-      />
-    );
-  } else if (activeTab === "songs") {
-    body =
-      songs.length === 0 ? (
-        <Empty label={activeTab} />
-      ) : (
-        <FlatList
-          scrollEnabled={false}
-          data={songs}
-          showsVerticalScrollIndicator={false}
-          keyboardShouldPersistTaps="handled"
-          contentContainerStyle={{ paddingBottom: 24 }}
-          keyExtractor={(item, index) => item.id ?? String(index)}
-          initialNumToRender={8}
-          maxToRenderPerBatch={5}
-          windowSize={5}
-          updateCellsBatchingPeriod={50}
-          removeClippedSubviews
-          renderItem={({ item }) => (
-            <Songs item={item} handlePlaySong={handlePlaySong} />
-          )}
-        />
-      );
-  } else {
-    body =
-      activeData.length === 0 ? (
-        <Empty label={activeTab} />
-      ) : (
-        <FlatList
-          scrollEnabled={false}
-          key={activeTab}
-          data={activeData}
-          numColumns={2}
-          showsVerticalScrollIndicator={false}
-          keyboardShouldPersistTaps="handled"
-          columnWrapperStyle={{ gap }}
-          contentContainerStyle={{ paddingBottom: 24, gap }}
-          keyExtractor={(item, index) => item.id ?? String(index)}
-          initialNumToRender={8}
-          maxToRenderPerBatch={5}
-          windowSize={5}
-          updateCellsBatchingPeriod={50}
-          removeClippedSubviews
-          renderItem={({ item }) => (
-            <MediaCard
-              width={itemWidth}
-              item={item}
-              type={typeByTab[activeTab as keyof typeof typeByTab]}
-            />
-          )}
-        />
-      );
-  }
 
   return (
     <View className="flex-1 bg-background" style={{ paddingTop: insets.top }}>
@@ -486,34 +275,53 @@ function SearchContent() {
         </Animated.View>
 
         <View className="bg-background pt-2 pb-3">
-          <Searchbar
-            value={inputValue}
-            onChange={setInputValue}
-            onSubmit={() => commitSearch(inputValue)}
-          />
+          <View>
+            <PassiveSearchbar value="" onChange={() => {}} isFocused={false} />
+            <Pressable
+              onPress={() => router.push("/(tabs)/(search)/mainSearch")}
+              style={StyleSheet.absoluteFill}
+            />
+          </View>
         </View>
 
-        {!suggestionsOpen && musicData && (
-          <View className="flex-row flex-wrap justify-between pb-3">
-            {tabs.map((tab) => (
-              <Chip
-                key={tab.value}
-                variant={tab.value === activeTab ? "primary" : "default"}
-                onPress={() => setActiveTab(tab.value)}
-              >
-                {tab.label}
-              </Chip>
-            ))}
+        <View className="gap-6">
+          <FlatList
+            scrollEnabled={false}
+            data={genres}
+            numColumns={2}
+            showsVerticalScrollIndicator={false}
+            keyboardShouldPersistTaps="handled"
+            ListHeaderComponent={
+              <Text size="xl" weight="semibold" className="mb-1">
+                Browse by mood
+              </Text>
+            }
+            columnWrapperStyle={{ gap: 12 }}
+            contentContainerStyle={{ gap: 12 }}
+            keyExtractor={(item) => item.label}
+            renderItem={({ item }) => (
+              <View style={{ width: "48%" }}>
+                <GenreCard item={item} setSearchQuery={commitSearch} />
+              </View>
+            )}
+          />
+
+          <View className="gap-3 pb-6">
+            <Text size="xl" weight="semibold" className="mb-1">
+              Trending Searches
+            </Text>
+
+            <View className="flex-row flex-wrap gap-3">
+              {trendingSearches.map((item) => (
+                <TrendingSearchCard
+                  key={item.label}
+                  item={item}
+                  setSearchQuery={commitSearch}
+                />
+              ))}
+            </View>
           </View>
-        )}
-
-        {showingFallback && !suggestionsOpen ? (
-          <Text size="sm" className="text-muted-foreground mb-2">
-            Showing results for “{fallbackQuery}”
-          </Text>
-        ) : null}
-
-        {body}
+        </View>
       </Animated.ScrollView>
     </View>
   );

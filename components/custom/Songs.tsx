@@ -261,7 +261,7 @@ const Songs = ({
             <Button size="sm" variant="ghost" onPress={toggleLiked}>
               <MaterialCommunityIcons
                 name="check-circle"
-                color="white"
+                color={isSongInLibrary ? ACCENT : "gray"}
                 size={22}
               />
             </Button>

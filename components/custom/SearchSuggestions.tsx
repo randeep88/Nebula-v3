@@ -134,7 +134,7 @@ const SearchSuggestions = ({
   onSelect,
 }: SearchSuggestionsProps) => (
   <ScrollView
-    className="flex-1"
+    className="flex-1 px-4"
     showsVerticalScrollIndicator={false}
     keyboardShouldPersistTaps="handled"
     keyboardDismissMode="on-drag"
