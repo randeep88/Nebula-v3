@@ -2,6 +2,11 @@ import { FlatList, useWindowDimensions, View } from "react-native";
 import { Button, ScrollFade, Text } from "panelui-native";
 import { RecentItem, useRecentStore } from "@/src/store/useRecentStore";
 import RecentsCard from "./RecentsCard";
+import Animated, {
+  FadeInDown,
+  FadeOut,
+  LinearTransition,
+} from "react-native-reanimated";
 
 type Props = {
   title?: string;
@@ -14,7 +19,7 @@ const RecentsList = ({ title = "Recently  Played", onPress }: Props) => {
   const recents = useRecentStore((s) => s.recents);
   const clearRecents = useRecentStore((s) => s.clearRecents);
 
-  if (recents.length === 0) return null;
+  if (recents?.length === 0) return null;
 
   return (
     <View className="gap-2">
@@ -22,7 +27,12 @@ const RecentsList = ({ title = "Recently  Played", onPress }: Props) => {
         <Text className="text-white font-bold text-lg tracking-tight">
           {title}
         </Text>
-        <Button size="xs" variant="secondary" className="rounded-full" onPress={clearRecents}>
+        <Button
+          size="xs"
+          variant="secondary"
+          className="rounded-full"
+          onPress={clearRecents}
+        >
           Clear All
         </Button>
       </View>
@@ -34,15 +44,23 @@ const RecentsList = ({ title = "Recently  Played", onPress }: Props) => {
           showsHorizontalScrollIndicator={false}
           contentContainerStyle={{ gap: 16, paddingHorizontal: 16 }}
           keyExtractor={(item) => `${item.type}-${item.id}`}
-          renderItem={({ item }) => (
-            <RecentsCard
-              width={cardWidth}
-              type={item.type}
-              title={item.title ?? ""}
-              subtitle={item.subtitle}
-              image={item.image}
-              onPress={() => onPress(item)}
-            />
+          renderItem={({ item, index }) => (
+            <Animated.View
+              entering={FadeInDown.delay(index * 45)
+                .duration(350)
+                .springify()}
+              exiting={FadeOut.duration(180)}
+              layout={LinearTransition.springify()}
+            >
+              <RecentsCard
+                width={cardWidth}
+                type={item.type}
+                title={item.title ?? ""}
+                subtitle={item.subtitle}
+                image={item.image}
+                onPress={() => onPress(item)}
+              />
+            </Animated.View>
           )}
         />
       </ScrollFade>

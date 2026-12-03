@@ -109,9 +109,7 @@ const DetailScreen = ({
   const [searchQuery, setSearchQuery] = useState("");
   const [isTopBarVisible, setIsTopBarVisible] = useState(false);
 
-  const isLikedSongs = title === "Liked Songs";
-  const isDownloads = title === "My Downloads";
-  const showSearch = isLikedSongs || isDownloads;
+  const showSearch = songs?.length > 0;
 
   const { playSong, playShuffled, togglePlayPause, playing, currentSong } =
     usePlayer();

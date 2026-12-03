@@ -17,6 +17,9 @@ import RecentsList from "@/components/custom/RecentsList";
 import { RecentItem, useRecentStore } from "@/src/store/useRecentStore";
 import useLastPlayedSong from "@/src/hooks/useLastPlayedSong";
 import { getSongId, toSongRecent } from "@/src/utils/songUtils";
+import SuggestedSongsList from "@/components/custom/SuggestedSongsList";
+import MoreLikeThis from "@/components/custom/MoreLikeThis";
+import Animated, { FadeInDown, FadeOutUp } from "react-native-reanimated";
 
 const seededRandom = (seed: number) => {
   let a = seed;
@@ -48,7 +51,11 @@ const HomeContent = () => {
   const { playSong, playShuffled, togglePlayPause, activeItem, playing } =
     usePlayer();
 
-  const { addRecent } = useRecentStore();
+  const { addRecent, recents } = useRecentStore();
+
+  const recentSongs = recents.map((item) => {
+    if (item.type === "song") return item.data;
+  });
 
   const { updateLastPlayedSong } = useLastPlayedSong();
   const { isOffline } = useNetworkStatus();
@@ -69,12 +76,13 @@ const HomeContent = () => {
       onpress: () => router.push("/(tabs)/(playlist)"),
     },
   ];
+
   const handleRecentPress = (item: RecentItem) => {
     addRecent(item);
 
     if (item.type === "song") {
       if (!item.data) return;
-      playSong(item.data, [item.data]);
+      playSong(item.data, [...recentSongs]);
       updateLastPlayedSong(getSongId(item.data));
       return;
     }
@@ -102,7 +110,6 @@ const HomeContent = () => {
       contentContainerStyle={{
         paddingTop: insets.top + 16,
         paddingBottom: 150,
-        // paddingHorizontal: 16,
         gap: 20,
       }}
     >
@@ -132,63 +139,75 @@ const HomeContent = () => {
       </View>
 
       {activeItem && (
-        <View className="px-4">
-          <Item variant="muted" className="p-0">
-            <Item.Media variant="image" className="size-17 rounded-e-none">
-              <Image
-                source={{
-                  uri: activeItem?.artworkUrl
-                    ? String(activeItem.artworkUrl)
-                    : undefined,
-                }}
-                style={{
-                  width: "100%",
-                  height: "100%",
-                  resizeMode: "contain",
-                }}
-              />
-            </Item.Media>
-            <Item.Content className="gap-0">
-              <View className="flex-row items-center gap-1">
-                {playing ? (
-                  <Image
-                    source={require("@/assets/images/gif1.gif")}
-                    style={{ width: 9, height: 9 }}
-                    resizeMode="contain"
-                  />
-                ) : (
-                  <View className="size-2 bg-primary" />
-                )}
-                <Text className="text-primary text-xs font-semibold">
-                  {playing ? "Listening now" : "Continue listening"}
-                </Text>
-              </View>
-              <Item.Title className="font-semibold text-base" numberOfLines={1}>
-                {activeItem?.title}
-              </Item.Title>
-              <Item.Description
-                numberOfLines={1}
-                className="text-xs text-white/60"
-              >
-                {activeItem?.artist}
-              </Item.Description>
-            </Item.Content>
-            <Item.Actions className="pe-2">
-              <Button
-                variant="ghost"
-                className="rounded-full p-0"
-                onPress={togglePlayPause}
-              >
-                <MaterialCommunityIcons
-                  name={playing ? "pause" : "play"}
-                  color="white"
-                  size={30}
+        <Animated.View
+          entering={FadeInDown.duration(300)}
+          exiting={FadeOutUp.duration(200)}
+        >
+          <View className="px-4">
+            <Item variant="muted" className="p-0">
+              <Item.Media variant="image" className="size-17 rounded-e-none">
+                <Image
+                  source={{
+                    uri: activeItem?.artworkUrl
+                      ? String(activeItem.artworkUrl)
+                      : undefined,
+                  }}
+                  style={{
+                    width: "100%",
+                    height: "100%",
+                    resizeMode: "contain",
+                  }}
                 />
-              </Button>
-            </Item.Actions>
-          </Item>
-        </View>
+              </Item.Media>
+              <Item.Content className="gap-0">
+                <View className="flex-row items-center gap-1">
+                  {playing ? (
+                    <Image
+                      source={require("@/assets/images/gif1.gif")}
+                      style={{ width: 9, height: 9 }}
+                      resizeMode="contain"
+                    />
+                  ) : (
+                    <View className="size-2 bg-primary" />
+                  )}
+                  <Text className="text-primary text-xs font-semibold">
+                    {playing ? "Listening now" : "Continue listening"}
+                  </Text>
+                </View>
+                <Item.Title
+                  className="font-semibold text-base"
+                  numberOfLines={1}
+                >
+                  {activeItem?.title}
+                </Item.Title>
+                <Item.Description
+                  numberOfLines={1}
+                  className="text-xs text-white/60"
+                >
+                  {activeItem?.artist}
+                </Item.Description>
+              </Item.Content>
+              <Item.Actions className="pe-2">
+                <Button
+                  variant="ghost"
+                  className="rounded-full p-0"
+                  onPress={togglePlayPause}
+                >
+                  <MaterialCommunityIcons
+                    name={playing ? "pause" : "play"}
+                    color="white"
+                    size={30}
+                  />
+                </Button>
+              </Item.Actions>
+            </Item>
+          </View>
+        </Animated.View>
       )}
+
+      <MoreLikeThis />
+
+      <SuggestedSongsList />
 
       <RecentsList onPress={handleRecentPress} />
 

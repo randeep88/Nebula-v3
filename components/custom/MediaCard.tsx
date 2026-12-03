@@ -1,6 +1,7 @@
 import { Image, DimensionValue, View } from "react-native";
 import { useRouter } from "expo-router";
 import { Item } from "panelui-native";
+import { SafeImage } from "./SafeImage";
 
 type MediaType = "album" | "artist" | "playlist" | "song";
 
@@ -85,8 +86,9 @@ const MediaCard = ({
         className={`overflow-hidden ${imageClass}`}
         style={{ width: "100%", height: undefined, aspectRatio: 1 }}
       >
-        <Image
-          source={{ uri: item?.image?.[2]?.url ?? item?.image }}
+        <SafeImage
+          name="Media Card"
+          uri={item?.image}
           style={{ width: "100%", height: "100%" }}
           resizeMode="cover"
         />

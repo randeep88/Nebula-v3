@@ -1,5 +1,6 @@
 import { Image, DimensionValue, View } from "react-native";
 import { Item } from "panelui-native";
+import { getImageUrl } from "@/src/utils/imageUtils";
 
 type RecentsCardType = "album" | "artist" | "playlist" | "song";
 
@@ -34,7 +35,7 @@ const RecentsCard = ({
 
   const description =
     type === "song"
-      ? subtitle ?? ""
+      ? (subtitle ?? "")
       : [label, subtitle].filter(Boolean).join(" • ");
 
   return (
@@ -51,7 +52,7 @@ const RecentsCard = ({
         style={{ width: "100%", height: undefined, aspectRatio: 1 }}
       >
         <Image
-          source={image ? { uri: image } : undefined}
+          source={{ uri: getImageUrl(image) }}
           style={{ width: "100%", height: "100%", backgroundColor: "#222" }}
           resizeMode="cover"
         />
@@ -75,7 +76,10 @@ const RecentsCard = ({
             {title}
           </Item.Title>
         </View>
-        <Item.Description className="text-xs w-full text-left" numberOfLines={1}>
+        <Item.Description
+          className="text-xs w-full text-left"
+          numberOfLines={1}
+        >
           {description}
         </Item.Description>
       </Item.Content>

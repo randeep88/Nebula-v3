@@ -1,6 +1,7 @@
 import { Image } from "react-native";
 import { useRouter } from "expo-router";
 import { Item } from "panelui-native";
+import { SafeImage } from "./SafeImage";
 
 const Playlists = ({ item }: { item: any }) => {
   const router = useRouter();
@@ -15,14 +16,15 @@ const Playlists = ({ item }: { item: any }) => {
         variant="image"
         className="w-33 h-33 aspect-square rounded-sm overflow-hidden"
       >
-        <Image
-          source={{ uri: item?.image?.[2]?.url }}
-          className="w-full h-full"
+        <SafeImage
+          name="Playlists"
+          uri={item?.image}
+          style={{ width: "100%", height: "100%" }}
           resizeMode="cover"
         />
       </Item.Media>
 
-    <Item.Content className="w-full pb-2">
+      <Item.Content className="w-full pb-2">
         <Item.Title className="text-sm leading-3" numberOfLines={1}>
           {item?.name}
         </Item.Title>

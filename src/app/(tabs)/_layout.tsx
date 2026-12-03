@@ -12,7 +12,7 @@ import ProfilePanel from "@/components/custom/ProfilePanel";
 import { usePlayerStore } from "@/src/store/usePlayerStore";
 import { useEffect, useState } from "react";
 import TrackPlayer from "@rntp/player";
-import AsyncStorage from "@react-native-async-storage/async-storage";
+import useLastPlayedSong from "@/src/hooks/useLastPlayedSong";
 
 const TAB_HEIGHT = 55;
 const ANDROID_FALLBACK_INSET = 16;
@@ -58,41 +58,45 @@ export default function TabsLayout() {
 
   const LAST_PLAYED_KEY = "lastPlayedSong";
 
+  const { lastPlayedSong, lastPlayedSongId, updateLastPlayedSong } =
+    useLastPlayedSong();
+
   useEffect(() => {
-    const restoreLastPlayed = async () => {
+    const restoreActiveTrack = async () => {
       try {
         const track = await TrackPlayer.getActiveMediaItem();
+        if (!track) return;
 
-        if (track) {
-          const id = String(track.mediaId);
-          const saved = usePlayerStore.getState().songsById[id];
+        const id = String(track.mediaId);
+        const saved = usePlayerStore.getState().songsById[id];
 
-          setCurrentSong(
-            saved ?? {
-              id,
-              name: track.title ?? "",
-              artists: { primary: [{ name: track.artist ?? "" }] },
-              image: [{ url: track.artworkUrl }],
-              downloadUrl: [{ quality: "320kbps", url: track.url as string }],
-            },
-          );
-          return;
-        }
-
-        const raw = await AsyncStorage.getItem(LAST_PLAYED_KEY);
-        if (raw) setCurrentSong(JSON.parse(raw));
+        setCurrentSong(
+          saved ?? {
+            id,
+            name: track.title ?? "",
+            artists: { primary: [{ name: track.artist ?? "" }] },
+            image: [{ url: track.artworkUrl }],
+            downloadUrl: [{ quality: "320kbps", url: track.url as string }],
+          },
+        );
       } catch {}
     };
 
-    restoreLastPlayed();
+    restoreActiveTrack();
   }, []);
 
   useEffect(() => {
-    if (!currentSong) return;
-    AsyncStorage.setItem(LAST_PLAYED_KEY, JSON.stringify(currentSong)).catch(
-      () => {},
-    );
-  }, [currentSong]);
+    if (!lastPlayedSong) return;
+    if (usePlayerStore.getState().currentSong) return;
+    setCurrentSong(lastPlayedSong);
+  }, [lastPlayedSong]);
+
+  useEffect(() => {
+    if (!currentSong?.id) return;
+    const id = String(currentSong.id);
+    if (id === lastPlayedSongId) return;
+    updateLastPlayedSong(id);
+  }, [currentSong?.id]);
 
   return (
     <Panelside swipeEnabled={false} haptics radius={32} dim={0.55}>

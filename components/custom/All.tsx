@@ -16,6 +16,7 @@ import { usePlayer } from "@/src/hooks/usePlayer";
 import { getSongId, toSongRecent } from "@/src/utils/songUtils";
 import useLastPlayedSong from "@/src/hooks/useLastPlayedSong";
 import { useRecentStore } from "@/src/store/useRecentStore";
+import { SafeImage } from "./SafeImage";
 
 type MediaKind = "album" | "artist" | "playlist";
 
@@ -113,9 +114,10 @@ const All = ({
               className={`size-17 ${top.kind === "artist" ? "rounded-full" : ""}`}
               variant="image"
             >
-              <Image
-                source={{ uri: top.item?.image?.[2]?.url }}
-                className="w-full h-full"
+              <SafeImage
+                name="top result in all"
+                uri={top?.item?.image}
+                style={{ width: "100%", height: "100%" }}
                 resizeMode="cover"
               />
             </Item.Media>

@@ -1,6 +1,7 @@
-import { Image, DimensionValue } from "react-native";
+import { DimensionValue } from "react-native";
 import { useRouter } from "expo-router";
 import { Item } from "panelui-native";
+import { SafeImage } from "./SafeImage";
 
 type AlbumsProps = {
   item: any;
@@ -25,8 +26,9 @@ const Albums = ({ item, width = "100%" }: AlbumsProps) => {
         className="rounded-md overflow-hidden"
         style={{ width: "100%", height: undefined, aspectRatio: 1 }}
       >
-        <Image
-          source={{ uri: item?.image?.[2]?.url }}
+        <SafeImage
+          name="Albums"
+          uri={item?.image}
           style={{ width: "100%", height: "100%" }}
           resizeMode="cover"
         />

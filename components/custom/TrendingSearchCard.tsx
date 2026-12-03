@@ -1,22 +1,55 @@
+
 import { Chip } from "panelui-native";
-import { Disc3, ListMusic, MicVocal } from "lucide-react-native";
+import {
+  Disc3,
+  EighthNotes,
+  ListMusic,
+  MicVocal,
+} from "lucide-react-native";
+
+const TRENDING_CONFIG = {
+  song: {
+    icon: EighthNotes,
+    color: "#22A06B",
+  },
+  artist: {
+    icon: MicVocal,
+    color: "#E6B422",
+  },
+  album: {
+    icon: Disc3,
+    color: "#3B82F6",
+  },
+  playlist: {
+    icon: ListMusic,
+    color: "#EC4899",
+  },
+} as const;
+
+type TrendingType = keyof typeof TRENDING_CONFIG;
+
+interface TrendingSearchCardProps {
+  item: {
+    title: string;
+    type: TrendingType;
+  };
+  setSearchQuery: (query: string) => void;
+}
 
 const TrendingSearchCard = ({
   item,
   setSearchQuery,
-}: {
-  item: any;
-  setSearchQuery: (query: string) => void;
-}) => {
+}: TrendingSearchCardProps) => {
+  const config = TRENDING_CONFIG[item.type];
+  const Icon = config.icon;
+
   return (
     <Chip
-      className="text-center text-white"
-      onPress={() => setSearchQuery(item.query)}
+      className="flex-row items-center gap-1.5 text-center text-white"
+      onPress={() => setSearchQuery(item.title)}
     >
-      {item.type === "Artist" && <MicVocal size={15} color={item.color} />}
-      {item.type === "Album" && <Disc3 size={15} color={item.color} />}
-      {item.type === "Playlist" && <ListMusic size={15} color={item.color} />}
-      {item.label}
+      <Icon size={15} color={config.color} />
+      {item.title}
     </Chip>
   );
 };

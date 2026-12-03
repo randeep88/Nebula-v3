@@ -1,9 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
-import { api } from "../utils/api";
+import { suggestedSongApi } from "../utils/api";
 
-const useSuggestedSongs = (songId: string) => {
-
-  console.log(songId)
+const useSuggestedSongs = (songId: string | null) => {
   const {
     data: suggestedSongs,
     isPending,
@@ -11,11 +9,12 @@ const useSuggestedSongs = (songId: string) => {
   } = useQuery({
     queryKey: ["suggested-songs", songId],
     queryFn: async () => {
-      const res = await api.get(`/songs/${songId}/suggestions?limit=50`);
+      if (!songId) return;
+      const res = await suggestedSongApi.get(`/songs/${songId}/suggestions`);
 
-      console.log(res)
       return res.data.data;
     },
+    enabled: !!songId,
   });
 
   return { suggestedSongs, isPending, refetchSuggestedSongs };

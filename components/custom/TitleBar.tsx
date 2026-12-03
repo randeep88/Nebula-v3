@@ -9,6 +9,7 @@ import { AudioQuality } from "@/src/store/useAudioQuality";
 import ExpandableSearch from "./ExpandableSearch";
 import { useNetworkStatus } from "@/src/hooks/useNetworkStatus";
 import CreateMyPlaylistDialog from "./CreateMyPlaylistDialog";
+import { isLoading } from "expo-font";
 
 type Tab = "Home" | "Search" | "Library" | "Playlist";
 
@@ -30,40 +31,6 @@ const getGreeting = () => {
   return "Good evening";
 };
 
-const Stat = ({ value, label }: { value: number; label: string }) => (
-  <View className="flex-1 items-center py-3">
-    <Text size="xl" weight="bold">
-      {value}
-    </Text>
-    <Text size="xs" className="text-muted-foreground">
-      {label}
-    </Text>
-  </View>
-);
-
-const MenuRow = ({
-  icon,
-  label,
-  onPress,
-  danger = false,
-}: {
-  icon: React.ReactNode;
-  label: string;
-  onPress: () => void;
-  danger?: boolean;
-}) => (
-  <Item variant="default" size="sm" onPress={onPress}>
-    <Item.Media>{icon}</Item.Media>
-    <Item.Content>
-      <Item.Title
-        className={`text-sm font-medium ${danger ? "text-red-500" : ""}`}
-      >
-        {label}
-      </Item.Title>
-    </Item.Content>
-  </Item>
-);
-
 const TitleBar = ({
   searchPlaceholder = "",
   showBackButton = false,
@@ -74,7 +41,7 @@ const TitleBar = ({
   onSearchChange,
   onSearchSubmit,
 }: TitleBarProps) => {
-  const { user } = useUser();
+  const { user, isLoading, isAuthenticated } = useUser();
   const router = useRouter();
   const { isOffline } = useNetworkStatus();
 
@@ -145,7 +112,7 @@ const TitleBar = ({
       )}
 
       {!isOffline && (
-        <Panelside.Trigger>
+        <Panelside.Trigger disabled={isLoading}>
           <Button variant="ghost" className="p-0 m-0 rounded-full" size="xs">
             <Avatar
               size={tab === "Home" ? "md" : "sm"}

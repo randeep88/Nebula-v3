@@ -25,6 +25,8 @@ import OfflineState from "@/components/custom/OfflineState";
 import { useSearchHistory } from "@/src/hooks/useSearchHistory";
 import { useRouter } from "expo-router";
 import PassiveSearchbar from "@/components/custom/PassiveSearchbar";
+import useTrendingSearches from "@/src/hooks/useTrendingSearches";
+import { useSearchStore } from "@/src/store/useSearchStore";
 
 export let ACCENT = "#007BFD";
 
@@ -100,96 +102,65 @@ const genres = [
   },
 ];
 
-export const trendingSearches = [
+export const HardCodedtrendingSearches = [
   {
-    label: "Sidhu Moose Wala",
-    type: "Artist",
+    title: "Sidhu Moose Wala",
+    type: "artist",
     query: "Sidhu Moose Wala",
     color: "#E6B422",
   },
   {
-    label: "Karan Aujla",
-    type: "Artist",
+    title: "Karan Aujla",
+    type: "artist",
     query: "Karan Aujla",
     color: "#E56B3F",
   },
   {
-    label: "Arijit Singh",
-    type: "Artist",
+    title: "Arijit Singh",
+    type: "artist",
     query: "Arijit Singh",
     color: "#A78BFA",
   },
   {
-    label: "AUJLA SZN 1",
-    type: "Album",
+    title: "AUJLA SZN 1",
+    type: "album",
     query: "AUJLA SZN 1",
     color: "#F59E0B",
   },
   {
-    label: "Moosetape",
-    type: "Album",
+    title: "Moosetape",
+    type: "album",
     query: "Moosetape",
     color: "#22A06B",
   },
   {
-    label: "Aashiqui 2",
-    type: "Album",
+    title: "Aashiqui 2",
+    type: "album",
     query: "Aashiqui 2",
     color: "#EC4899",
   },
   {
-    label: "Punjabi Hits",
-    type: "Playlist",
+    title: "Punjabi Hits",
+    type: "playlist",
     query: "Punjabi Hits",
     color: "#06B6D4",
   },
   {
-    label: "Bollywood Romance",
-    type: "Playlist",
+    title: "Bollywood Romance",
+    type: "playlist",
     query: "Bollywood Romance",
     color: "#F472B6",
   },
 ];
 
-const GENERIC_WORDS = new Set([
-  "song",
-  "songs",
-  "hit",
-  "hits",
-  "music",
-  "best",
-  "top",
-  "new",
-  "latest",
-  "playlist",
-  "playlists",
-  "album",
-  "albums",
-]);
-
-const RESULT_KEYS = ["songs", "albums", "artists", "playlists"];
-
-const toArray = (value: any) =>
-  Array.isArray(value) ? value : value ? [value] : [];
-
-const hasAnyResults = (data: any) =>
-  !!data && RESULT_KEYS.some((key) => toArray(data?.[key]).length > 0);
-
-const simplifyQuery = (query: string) =>
-  query
-    .split(/\s+/)
-    .filter((word) => !GENERIC_WORDS.has(word.toLowerCase()))
-    .join(" ")
-    .trim();
-
 function SearchContent() {
+  const { trendingSearches: ApiTrendingSearches } = useTrendingSearches();
+  const trendingSearches = ApiTrendingSearches || HardCodedtrendingSearches;
   const router = useRouter();
-  const { isOffline } = useNetworkStatus();
-  if (isOffline) return <OfflineState />;
   const insets = useSafeAreaInsets();
   const scrollY = useRef(new Animated.Value(0)).current;
 
-  const { addToHistory } = useSearchHistory();
+  const addToHistory = useSearchStore((s) => s.addToHistory);
 
   const titleOpacity = scrollY.interpolate({
     inputRange: [0, 48],
@@ -260,7 +231,7 @@ function SearchContent() {
         )}
         contentContainerStyle={{
           paddingHorizontal: 16,
-          paddingBottom: 120,
+          paddingBottom: 200,
         }}
       >
         <Animated.View
@@ -312,9 +283,9 @@ function SearchContent() {
             </Text>
 
             <View className="flex-row flex-wrap gap-3">
-              {trendingSearches.map((item) => (
+              {trendingSearches?.map((item: any, idx: number) => (
                 <TrendingSearchCard
-                  key={item.label}
+                  key={idx}
                   item={item}
                   setSearchQuery={commitSearch}
                 />

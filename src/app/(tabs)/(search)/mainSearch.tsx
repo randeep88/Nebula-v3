@@ -25,6 +25,7 @@ import SearchHistory from "@/components/custom/SearchHistory";
 import { useRecentStore } from "@/src/store/useRecentStore";
 import { getMediaRoute, toRecentItem } from "@/src/utils/toRecentItem";
 import { getSongId, toSongRecent } from "@/src/utils/songUtils";
+import { useSearchStore } from "@/src/store/useSearchStore";
 export let ACCENT = "#007BFD";
 
 const tabs = [
@@ -80,8 +81,10 @@ function SearchContent() {
   const itemWidth = (screenWidth - 32 - gap) / 2;
   const addRecent = useRecentStore((s) => s.addRecent);
 
-  const { history, addToHistory, removeFromHistory, clearHistory } =
-    useSearchHistory();
+  const history = useSearchStore((s) => s.history);
+  const addToHistory = useSearchStore((s) => s.addToHistory);
+  const removeFromHistory = useSearchStore((s) => s.removeFromHistory);
+  const clearHistory = useSearchStore((s) => s.clearHistory);
   const { updateLastPlayedSong } = useLastPlayedSong();
   const { playSong } = usePlayer();
 
@@ -218,8 +221,8 @@ function SearchContent() {
   } else if (!searchQuery && history.length > 0) {
     body = (
       <SearchHistory
-        title="Recent"
         history={history}
+        title="Recents"
         onSelect={commitSearch}
         onRemove={removeFromHistory}
         onClear={clearHistory}

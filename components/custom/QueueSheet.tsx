@@ -10,6 +10,14 @@ import ReorderableList, {
   useReorderableDrag,
 } from "react-native-reorderable-list";
 
+import Animated, {
+  FadeInDown,
+  FadeOut,
+  FadeOutRight,
+  FadeOutUp,
+  LinearTransition,
+} from "react-native-reanimated";
+
 import { usePlayer } from "@/src/hooks/usePlayer";
 
 type QueueEntry = {
@@ -19,6 +27,7 @@ type QueueEntry = {
 
 type QueueRowProps = {
   item: any;
+  queue: any;
   index: number;
   playing: boolean;
   onPlay: (index: number) => void;
@@ -26,7 +35,7 @@ type QueueRowProps = {
 };
 
 const QueueRow = memo(
-  ({ item, index, playing, onPlay, onRemove }: QueueRowProps) => {
+  ({ item, index, playing, onPlay, onRemove, queue }: QueueRowProps) => {
     const drag = useReorderableDrag();
 
     return (
@@ -70,9 +79,11 @@ const QueueRow = memo(
             <GripVertical size={20} color="gray" />
           </Button>
 
-          <Button size="icon" variant="ghost" onPress={() => onRemove(index)}>
-            <X size={18} color="gray" />
-          </Button>
+          {queue?.length > 1 && (
+            <Button size="icon" variant="ghost" onPress={() => onRemove(index)}>
+              <X size={18} color="gray" />
+            </Button>
+          )}
         </Item.Actions>
       </Item>
     );
@@ -123,6 +134,7 @@ const QueueSheet = () => {
   const renderItem = useCallback(
     ({ item: row, index }: { item: QueueEntry; index: number }) => (
       <QueueRow
+        queue={queue}
         item={row.item}
         index={index}
         playing={index === activeIndex && playing}

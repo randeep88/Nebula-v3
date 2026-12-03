@@ -1,12 +1,13 @@
-
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { backendAPI } from "../utils/backendAPI";
+import { usePlayerStore } from "../store/usePlayerStore";
 
 const useLastPlayedSong = () => {
   const [token, setToken] = useState<string | null>(null);
   const queryClient = useQueryClient();
+  const registerSongs = usePlayerStore((s) => s.registerSongs);
 
   useEffect(() => {
     AsyncStorage.getItem("token").then(setToken);
@@ -19,15 +20,25 @@ const useLastPlayedSong = () => {
   } = useQuery({
     queryKey: ["lastPlayedSong"],
     queryFn: async () => {
-      if (!token) throw new Error("No token found");
-      const res = await backendAPI.get("/library/lastplayed", {
-        headers: { Authorization: `Bearer ${token}` },
-      });
+      const headers = { Authorization: `Bearer ${token}` };
 
-      return res.data;
+      const { data: last } = await backendAPI.get("/library/lastplayed", {
+        headers,
+      });
+      if (!last?.songId) return null;
+
+      const { data: song } = await backendAPI.get(`/songs/${last.songId}`, {
+        headers,
+      });
+      registerSongs([song]);
+      return song;
     },
     enabled: !!token,
   });
+
+  const lastPlayedSongId = lastPlayedSong?.id
+    ? String(lastPlayedSong.id)
+    : undefined;
 
   const { mutate: updateLastPlayedSong, isPending: updatingLastPlayedSong } =
     useMutation({
@@ -36,19 +47,18 @@ const useLastPlayedSong = () => {
         const res = await backendAPI.patch(
           "/library/lastplayed/update",
           { songId },
-          {
-            headers: { Authorization: `Bearer ${token}` },
-          },
+          { headers: { Authorization: `Bearer ${token}` } },
         );
         return res.data;
       },
-      onSuccess: (data) => {
+      onSuccess: () => {
         queryClient.invalidateQueries({ queryKey: ["lastPlayedSong"] });
       },
     });
 
   return {
-    lastPlayedSong,
+    lastPlayedSong: lastPlayedSong ?? null,
+    lastPlayedSongId,
     loadingLastPlayed,
     updateLastPlayedSong,
     updatingLastPlayedSong,

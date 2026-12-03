@@ -1,14 +1,17 @@
-import { useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Image,
   StyleSheet,
   useWindowDimensions,
   View,
   Text,
+  ScrollView,
+  FlatList,
+  Pressable,
 } from "react-native";
 import { useRouter } from "expo-router";
 import { RepeatMode, useProgress } from "@rntp/player";
-import { ChevronDown, ListMusic } from "lucide-react-native";
+import { ChevronDown, ChevronUp, ListMusic } from "lucide-react-native";
 import { Button, Item, Separator, Tooltip } from "panelui-native";
 import {
   Gesture,
@@ -16,6 +19,9 @@ import {
   GestureHandlerRootView,
 } from "react-native-gesture-handler";
 import Animated, {
+  FadeIn,
+  FadeOut,
+  LinearTransition,
   runOnJS,
   useAnimatedStyle,
   useSharedValue,
@@ -34,16 +40,86 @@ import Spinner from "@/components/custom/Spinner";
 import { ACCENT } from "./(tabs)/(search)";
 import { useNetworkStatus } from "../hooks/useNetworkStatus";
 import PlayerOptionsSheet from "@/components/custom/PlayerOptionsSheet";
+import { getLyrics } from "../services/lyrics";
 
 const artworkOf = (item: any): string | undefined =>
   typeof item?.artworkUrl === "string" ? item.artworkUrl : undefined;
 
+export type Lyrics = {
+  id: number;
+  trackName: string;
+  artistName: string;
+  albumName: string;
+  duration: number;
+  instrumental: boolean;
+  plainLyrics: string | null;
+  syncedLyrics: string | null;
+};
+
+type SyncedLyricLine = {
+  time: number;
+  text: string;
+};
+
+const parseSyncedLyrics = (rawLyrics: string): SyncedLyricLine[] => {
+  return rawLyrics
+    .split("\n")
+    .flatMap((line) => {
+      const timestamps = [
+        ...line.matchAll(/\[(\d{2}):(\d{2})(?:[.:](\d{2,3}))?\]/g),
+      ];
+      const text = line
+        .replace(/\[(\d{2}):(\d{2})(?:[.:](\d{2,3}))?\]/g, "")
+        .trim();
+
+      if (!timestamps.length) return [];
+
+      return timestamps.map((match) => {
+        const minutes = Number(match[1]);
+        const seconds = Number(match[2]);
+        const fraction = match[3] ?? "0";
+
+        return {
+          time: minutes * 60 + seconds + Number(`0.${fraction}`),
+          text,
+        };
+      });
+    })
+    .sort((a, b) => a.time - b.time);
+};
+
 const PlayerModal = () => {
+  const LYRIC_BOX_H = 60;
+  const LYRIC_ITEM_H = 40;
+
+  const [plainOpen, setPlainOpen] = useState(true);
+  const [atTop, setAtTop] = useState(true);
+  const [lyrics, setLyrics] = useState<Lyrics | null>(null);
+  const [lyricsLoading, setLyricsLoading] = useState(false);
+  const [activeLyricIndex, setActiveLyricIndex] = useState(0);
+  const syncedLyricsListRef = useRef<FlatList<SyncedLyricLine>>(null);
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { width, height } = useWindowDimensions();
   const { position, duration } = useProgress(0.5);
   const { quality } = useAudioQuality();
+  const [lyricMode, setLyricMode] = useState<"synced" | "plain">("synced");
+
+  const lyricScrollRef = useRef<ScrollView>(null);
+  const lyricYs = useRef<number[]>([]);
+  const lyricHs = useRef<number[]>([]);
+  const LYRIC_VIEW_H = 280;
+
+  useEffect(() => {
+    const y = lyricYs.current[activeLyricIndex];
+    if (y === undefined) return;
+    const h = lyricHs.current[activeLyricIndex] ?? 0;
+    //@ts-ignore
+    lyricScrollRef.current?.scrollTo({
+      y: Math.max(0, y + h / 2 - LYRIC_VIEW_H / 2),
+      animated: true,
+    });
+  }, [activeLyricIndex, plainOpen]);
 
   const {
     activeItem,
@@ -60,6 +136,85 @@ const PlayerModal = () => {
     cycleRepeat,
     shuffle,
   } = usePlayer();
+
+  useEffect(() => {
+    if (!currentSong) {
+      setLyrics(null);
+      setLyricsLoading(false);
+      setActiveLyricIndex(0);
+      return;
+    }
+
+    let cancelled = false;
+
+    const fetchLyrics = async () => {
+      try {
+        setLyricsLoading(true);
+        setLyrics(null);
+        setActiveLyricIndex(0);
+
+        const result = await getLyrics({
+          trackName: currentSong.name,
+          artistName: currentSong.artists?.primary?.[0]?.name,
+          albumName: currentSong.album?.name,
+          duration: currentSong.duration,
+        });
+
+        if (!cancelled) {
+          setLyrics(result);
+        }
+      } catch (error) {
+        console.log("Lyrics fetch failed:", error);
+        if (!cancelled) setLyrics(null);
+      } finally {
+        if (!cancelled) setLyricsLoading(false);
+      }
+    };
+
+    fetchLyrics();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [currentSong?.id]);
+
+  const plainLyrics = lyrics?.plainLyrics;
+  const syncedLyrics = lyrics?.syncedLyrics;
+
+  const syncedLyricsList = useMemo(
+    () => (syncedLyrics ? parseSyncedLyrics(syncedLyrics) : []),
+    [syncedLyrics],
+  );
+  const showSynced = lyricMode === "synced" && syncedLyricsList.length > 0;
+
+  useEffect(() => {
+    if (!syncedLyricsList.length) {
+      setActiveLyricIndex(0);
+      return;
+    }
+
+    let currentIndex = 0;
+
+    for (let index = 0; index < syncedLyricsList.length; index += 1) {
+      if (syncedLyricsList[index].time <= position) {
+        currentIndex = index;
+      } else {
+        break;
+      }
+    }
+
+    setActiveLyricIndex(currentIndex);
+  }, [position, syncedLyrics]);
+
+  useEffect(() => {
+    if (!syncedLyricsList.length) return;
+
+    syncedLyricsListRef.current?.scrollToIndex({
+      index: activeLyricIndex,
+      animated: true,
+      viewPosition: 0.5,
+    });
+  }, [activeLyricIndex, syncedLyrics]);
 
   const { isInLibrary, addSong, removeSong } = useLibrary();
 
@@ -79,13 +234,25 @@ const PlayerModal = () => {
     }
   };
 
+  useEffect(() => {
+    if (!syncedLyricsList.length) return;
+    syncedLyricsListRef.current?.scrollToOffset({
+      offset: activeLyricIndex * LYRIC_ITEM_H,
+      animated: true,
+    });
+  }, [activeLyricIndex, syncedLyrics]);
+
+  useEffect(() => {
+    lyricYs.current = [];
+    lyricHs.current = [];
+  }, [syncedLyrics]);
+
   const {
     downloadSong,
     removeDownload,
     isDownloaded,
     isDownloading,
     getDownloadedQuality,
-    downloadedSongs,
   } = useDownload();
 
   const { isOffline } = useNetworkStatus();
@@ -93,8 +260,8 @@ const PlayerModal = () => {
   const translateY = useSharedValue(0);
 
   const close = () => router.back();
-
   const panGesture = Gesture.Pan()
+    .enabled(atTop)
     .activeOffsetY(15)
     .failOffsetX([-25, 25])
     .onUpdate((e) => {
@@ -138,7 +305,9 @@ const PlayerModal = () => {
           style={{ paddingTop: insets.top, paddingBottom: insets.bottom }}
         >
           <ListMusic size={48} color="gray" />
-          <Text className="text-xl font-bold">Nothing is playing</Text>
+          <Text className="text-xl text-white font-bold">
+            Nothing is playing
+          </Text>
           <Text className="text-muted-foreground text-center">
             Pick a song and it will show up here.
           </Text>
@@ -151,7 +320,10 @@ const PlayerModal = () => {
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
       <GestureDetector gesture={panGesture}>
-        <Animated.View
+        <Animated.ScrollView
+          onScroll={(e) => setAtTop(e.nativeEvent.contentOffset.y <= 0)}
+          scrollEventThrottle={16}
+          showsVerticalScrollIndicator={false}
           style={[{ flex: 1, backgroundColor: "#000" }, animatedStyle]}
         >
           {artwork ? (
@@ -165,7 +337,7 @@ const PlayerModal = () => {
           <View
             style={[
               StyleSheet.absoluteFill,
-              { backgroundColor: "rgba(0,0,0,0.6)" },
+              { backgroundColor: "rgba(0,0,0,0.5)" },
             ]}
           />
 
@@ -266,6 +438,7 @@ const PlayerModal = () => {
                   maximumTrackTintColor="#ffffff80"
                   thumbTintColor="#fff"
                 />
+
                 <View className="flex-row items-center justify-between mt-2 px-4">
                   <Text className="text-white text-xs">
                     {formatDuration(position)}
@@ -392,6 +565,116 @@ const PlayerModal = () => {
                 <QueueSheet />
               </View>
 
+              {(syncedLyricsList.length > 0 || plainLyrics) && (
+                <Animated.View
+                  layout={LinearTransition.duration(200)}
+                  entering={FadeIn.duration(300)}
+                  exiting={FadeOut.duration(300)}
+                  className="w-full rounded-xl bg-white/10 overflow-hidden"
+                >
+                  <Pressable
+                    onPress={() => setPlainOpen((o) => !o)}
+                    className="flex-row items-center justify-between px-4 py-3"
+                  >
+                    <Text className="text-white font-semibold">Lyrics</Text>
+
+                    {plainOpen ? (
+                      <ChevronUp size={20} color="white" />
+                    ) : (
+                      <ChevronDown size={20} color="white" />
+                    )}
+                  </Pressable>
+
+                  {plainOpen &&
+                    (lyricsLoading ? (
+                      <View className="items-center justify-center py-6">
+                        <Spinner size={22} />
+                      </View>
+                    ) : showSynced ? (
+                      <ScrollView
+                        ref={lyricScrollRef as any}
+                        style={{ height: LYRIC_VIEW_H }}
+                        nestedScrollEnabled
+                        showsVerticalScrollIndicator={false}
+                        contentContainerStyle={{
+                          paddingTop: 8,
+                          paddingBottom: LYRIC_VIEW_H / 2,
+                          paddingHorizontal: 16,
+                        }}
+                      >
+                        {syncedLyricsList.map((item, index) => {
+                          const distance = Math.abs(index - activeLyricIndex);
+                          const isActive = index === activeLyricIndex;
+
+                          return (
+                            <View
+                              key={`${item.time}-${index}`}
+                              onLayout={(e) => {
+                                lyricYs.current[index] = e.nativeEvent.layout.y;
+                                lyricHs.current[index] =
+                                  e.nativeEvent.layout.height;
+                              }}
+                              style={{
+                                paddingVertical: 6,
+                                opacity: isActive
+                                  ? 1
+                                  : distance === 1
+                                    ? 0.6
+                                    : 0.4,
+                              }}
+                            >
+                              <Text
+                                className={`text-center ${
+                                  isActive
+                                    ? "text-white text-lg font-semibold"
+                                    : "text-white/60 text-base font-normal"
+                                }`}
+                              >
+                                {item.text || "♪"}
+                              </Text>
+                            </View>
+                          );
+                        })}
+                      </ScrollView>
+                    ) : (
+                      <ScrollView
+                        style={{ maxHeight: LYRIC_VIEW_H }}
+                        nestedScrollEnabled
+                        showsVerticalScrollIndicator={false}
+                        contentContainerStyle={{
+                          paddingHorizontal: 16,
+                          paddingBottom: 16,
+                        }}
+                      >
+                        <Text className="text-white/90 text-base leading-7 font-normal">
+                          {plainLyrics}
+                        </Text>
+                      </ScrollView>
+                    ))}
+
+                  {syncedLyricsList.length > 0 && plainLyrics && plainOpen && (
+                    <View className="flex-row bg-white/4 items-center justify-center p-1.5">
+                      {(["synced", "plain"] as const).map((mode) => (
+                        <Pressable
+                          key={mode}
+                          onPress={() => setLyricMode(mode)}
+                          className={`px-3 py-1 rounded-full  ${
+                            lyricMode === mode ? "bg-secondary" : ""
+                          }`}
+                        >
+                          <Text
+                            className={`text-xs font-semibold  ${
+                              lyricMode === mode ? "text-white" : "text-white"
+                            }`}
+                          >
+                            {mode === "synced" ? "Synced" : "Plain"}
+                          </Text>
+                        </Pressable>
+                      ))}
+                    </View>
+                  )}
+                </Animated.View>
+              )}
               <Separator />
               {activeIndex + 1 < queue?.length ? (
                 <View className="w-full items-start justify-start gap-2">
@@ -443,7 +726,7 @@ const PlayerModal = () => {
               )}
             </View>
           </View>
-        </Animated.View>
+        </Animated.ScrollView>
       </GestureDetector>
     </GestureHandlerRootView>
   );

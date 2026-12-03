@@ -10,6 +10,11 @@ import { Button } from "panelui-native";
 import { useNetworkStatus } from "@/src/hooks/useNetworkStatus";
 import { ACCENT } from "@/src/app/(tabs)/(search)";
 
+import Animated, {
+  FadeInDown,
+  FadeOutUp,
+} from "react-native-reanimated";
+
 const MiniPlayer = ({ bottom }: { bottom: number }) => {
   const { next, previous, togglePlayPause, playing, activeItem, currentSong } =
     usePlayer();
@@ -50,88 +55,95 @@ const MiniPlayer = ({ bottom }: { bottom: number }) => {
   const artist = currentSong?.artists?.primary?.[0]?.name ?? activeItem.artist;
 
   return (
-    <Link href="/player-modal" style={[styles.link, { bottom }]}>
-      <View className="flex-row items-center justify-between relative p-1.5 pe-2 overflow-hidden rounded-lg w-full">
-        {image ? (
-          <Image
-            source={{ uri: image }}
-            blurRadius={70}
-            resizeMode="cover"
-            style={StyleSheet.absoluteFill}
-          />
-        ) : null}
-        <View
-          pointerEvents="none"
-          style={[
-            StyleSheet.absoluteFill,
-            { backgroundColor: "rgba(0,0,0,0.35)" },
-          ]}
-        />
-        <PanGestureHandler onHandlerStateChange={onGestureEvent}>
-          <View className="flex-row items-center gap-3 flex-1">
+    <Animated.View
+      entering={FadeInDown.duration(300)}
+      exiting={FadeOutUp.duration(200)}
+    >
+      <Link href="/player-modal" style={[styles.link, { bottom }]}>
+        <View className="flex-row items-center justify-between relative p-1.5 pe-2 overflow-hidden rounded-lg w-full">
+          {image ? (
             <Image
               source={{ uri: image }}
-              style={{ width: 40, height: 40, borderRadius: 4 }}
+              blurRadius={70}
+              resizeMode="cover"
+              style={StyleSheet.absoluteFill}
             />
-            <View className="flex-1">
-              <Text numberOfLines={1} className="text-white font-semibold">
-                {title}
-              </Text>
-              <View className="flex-row items-center gap-1">
-                {currentSong?.explicit && (
-                  <MaterialIcons name="explicit" color="gray" size={16} />
-                )}
-                <Text
-                  numberOfLines={1}
-                  className="text-white/80 text-sm font-normal"
-                >
-                  {artist}
+          ) : null}
+          <View
+            pointerEvents="none"
+            style={[
+              StyleSheet.absoluteFill,
+              { backgroundColor: "rgba(0,0,0,0.35)" },
+            ]}
+          />
+          <PanGestureHandler onHandlerStateChange={onGestureEvent}>
+            <View className="flex-row items-center gap-3 flex-1">
+              <Image
+                source={{ uri: image }}
+                style={{ width: 40, height: 40, borderRadius: 4 }}
+              />
+              <View className="flex-1">
+                <Text numberOfLines={1} className="text-white font-semibold">
+                  {title}
                 </Text>
+                <View className="flex-row items-center gap-1">
+                  {currentSong?.explicit && (
+                    <MaterialIcons name="explicit" color="gray" size={16} />
+                  )}
+                  <Text
+                    numberOfLines={1}
+                    className="text-white/80 text-sm font-normal"
+                  >
+                    {artist}
+                  </Text>
+                </View>
               </View>
             </View>
-          </View>
-        </PanGestureHandler>
+          </PanGestureHandler>
 
-        <View className="flex-row items-center gap-2 h-full">
-          {!isOffline && (
+          <View className="flex-row items-center gap-2 h-full">
+            {!isOffline && (
+              <Button
+                variant="ghost"
+                className="rounded-full p-0"
+                onPress={toggleLiked}
+              >
+                <MaterialCommunityIcons
+                  name={
+                    isSongInLibrary ? "check-circle" : "plus-circle-outline"
+                  }
+                  size={25}
+                  color={isSongInLibrary ? ACCENT : "white"}
+                />
+              </Button>
+            )}
+
             <Button
               variant="ghost"
               className="rounded-full p-0"
-              onPress={toggleLiked}
+              onPress={togglePlayPause}
             >
               <MaterialCommunityIcons
-                name={isSongInLibrary ? "check-circle" : "plus-circle-outline"}
-                size={25}
-                color={isSongInLibrary ? ACCENT : "white"}
+                name={playing ? "pause" : "play"}
+                color="white"
+                size={32}
               />
             </Button>
-          )}
+          </View>
 
-          <Button
-            variant="ghost"
-            className="rounded-full p-0"
-            onPress={togglePlayPause}
-          >
-            <MaterialCommunityIcons
-              name={playing ? "pause" : "play"}
-              color="white"
-              size={32}
-            />
-          </Button>
-        </View>
-
-        <View className="mx-2 absolute bottom-0 w-full">
-          <View className="absolute bottom-0 left-0 right-0 h-0.5 bg-white/30">
-            <View
-              className="h-full bg-white"
-              style={{
-                width: `${duration > 0 ? (position / duration) * 100 : 0}%`,
-              }}
-            />
+          <View className="mx-2 absolute bottom-0 w-full">
+            <View className="absolute bottom-0 left-0 right-0 h-0.5 bg-white/30">
+              <View
+                className="h-full bg-white"
+                style={{
+                  width: `${duration > 0 ? (position / duration) * 100 : 0}%`,
+                }}
+              />
+            </View>
           </View>
         </View>
-      </View>
-    </Link>
+      </Link>
+    </Animated.View>
   );
 };
 
