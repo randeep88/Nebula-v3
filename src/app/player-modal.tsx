@@ -12,7 +12,7 @@ import {
 import { useRouter } from "expo-router";
 import { RepeatMode, useProgress } from "@rntp/player";
 import { ChevronDown, ChevronUp, ListMusic } from "lucide-react-native";
-import { Button, Item, Separator, Tooltip } from "panelui-native";
+import { Button, Item, Marquee, Separator, Tooltip } from "panelui-native";
 import {
   Gesture,
   GestureDetector,
@@ -41,6 +41,7 @@ import { ACCENT } from "./(tabs)/(search)";
 import { useNetworkStatus } from "../hooks/useNetworkStatus";
 import PlayerOptionsSheet from "@/components/custom/PlayerOptionsSheet";
 import { getLyrics } from "../services/lyrics";
+import SmartMarquee from "@/components/custom/SmartMarquee";
 
 const artworkOf = (item: any): string | undefined =>
   typeof item?.artworkUrl === "string" ? item.artworkUrl : undefined;
@@ -89,7 +90,6 @@ const parseSyncedLyrics = (rawLyrics: string): SyncedLyricLine[] => {
 };
 
 const PlayerModal = () => {
-  const LYRIC_BOX_H = 60;
   const LYRIC_ITEM_H = 40;
 
   const [plainOpen, setPlainOpen] = useState(true);
@@ -321,6 +321,8 @@ const PlayerModal = () => {
     <GestureHandlerRootView style={{ flex: 1 }}>
       <GestureDetector gesture={panGesture}>
         <Animated.ScrollView
+          bounces={false}
+          overScrollMode="auto"
           onScroll={(e) => setAtTop(e.nativeEvent.contentOffset.y <= 0)}
           scrollEventThrottle={16}
           showsVerticalScrollIndicator={false}
@@ -334,6 +336,7 @@ const PlayerModal = () => {
               style={StyleSheet.absoluteFill}
             />
           ) : null}
+
           <View
             style={[
               StyleSheet.absoluteFill,
@@ -377,7 +380,7 @@ const PlayerModal = () => {
               <PlayerOptionsSheet song={currentSong} />
             </View>
 
-            <View className="py-4 items-center justify-center">
+            <View className="py-3 items-center justify-center">
               <Image
                 source={{ uri: artwork }}
                 resizeMode="cover"
@@ -399,12 +402,21 @@ const PlayerModal = () => {
                   >
                     {activeItem.title}
                   </Text>
+
+                  {/* <SmartMarquee
+                    text={activeItem?.title}
+                    style={{ color: "white", fontSize: 20, fontWeight: "bold" }}
+                  /> */}
                   <Text
                     className="text-white/70 font-normal text-base"
                     numberOfLines={1}
                   >
                     {activeItem.artist}
                   </Text>
+                  {/* <SmartMarquee
+                    text={activeItem.artist}
+                    style={{ color: "rgba(255, 255, 255, 0.7)", fontSize: 16 }}
+                  /> */}
                 </View>
                 {!isOffline && (
                   <Button
@@ -675,6 +687,7 @@ const PlayerModal = () => {
                   )}
                 </Animated.View>
               )}
+
               <Separator />
               {activeIndex + 1 < queue?.length ? (
                 <View className="w-full items-start justify-start gap-2">

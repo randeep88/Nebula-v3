@@ -77,7 +77,7 @@ function SearchContent() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const { width: screenWidth } = useWindowDimensions();
-  const gap = 12;
+  const gap = 16;
   const itemWidth = (screenWidth - 32 - gap) / 2;
   const addRecent = useRecentStore((s) => s.addRecent);
 

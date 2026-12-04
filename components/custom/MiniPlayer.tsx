@@ -6,14 +6,11 @@ import { useProgress } from "@rntp/player";
 import { Link } from "expo-router";
 import { Image, StyleSheet, Text, View } from "react-native";
 import { PanGestureHandler } from "react-native-gesture-handler";
-import { Button } from "panelui-native";
+import { Button, Marquee } from "panelui-native";
 import { useNetworkStatus } from "@/src/hooks/useNetworkStatus";
 import { ACCENT } from "@/src/app/(tabs)/(search)";
 
-import Animated, {
-  FadeInDown,
-  FadeOutUp,
-} from "react-native-reanimated";
+import Animated, { FadeInDown, FadeOutUp } from "react-native-reanimated";
 
 const MiniPlayer = ({ bottom }: { bottom: number }) => {
   const { next, previous, togglePlayPause, playing, activeItem, currentSong } =
@@ -86,6 +83,7 @@ const MiniPlayer = ({ bottom }: { bottom: number }) => {
                 <Text numberOfLines={1} className="text-white font-semibold">
                   {title}
                 </Text>
+
                 <View className="flex-row items-center gap-1">
                   {currentSong?.explicit && (
                     <MaterialIcons name="explicit" color="gray" size={16} />

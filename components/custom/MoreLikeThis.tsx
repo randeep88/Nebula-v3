@@ -34,7 +34,7 @@ const MoreLikeThis = ({ title = "More Like This" }: Props) => {
     addRecent(toSongRecent(item));
   };
 
-  if (!currentSong) return null;
+  if (!currentSong || !suggestedSongs?.length) return null;
 
   return (
     <View className="gap-2">
@@ -44,41 +44,40 @@ const MoreLikeThis = ({ title = "More Like This" }: Props) => {
         </Text>
       </View>
 
-      {isPending && !suggestedSongs?.length ? (
-        <View className="h-40 items-center justify-center">
-          <Loader variant="bouncing-bars" color="white" />
-        </View>
-      ) : (
-        <ScrollFade size={10}>
-          <FlatList
-            key={currentSong.id}
-            horizontal
-            data={suggestedSongs}
-            showsHorizontalScrollIndicator={false}
-            contentContainerStyle={{
-              gap: 16,
-              paddingHorizontal: 16,
-            }}
-            keyExtractor={(item) => `${item.type}-${item.id}`}
-            renderItem={({ item, index }) => (
-              <Animated.View
-                entering={FadeInDown.delay(index * 45)
-                  .duration(350)
-                  .springify()}
-                exiting={FadeOut.duration(180)}
-                layout={LinearTransition.springify()}
-              >
-                <MediaCard
-                  item={item}
-                  width={cardWidth}
-                  type="song"
-                  onPress={() => handleMoreLikeThisSongsPress(item)}
-                />
-              </Animated.View>
-            )}
-          />
-        </ScrollFade>
-      )}
+      <ScrollFade size={10}>
+        <FlatList
+          initialNumToRender={10}
+          maxToRenderPerBatch={5}
+          windowSize={5}
+          updateCellsBatchingPeriod={50}
+          removeClippedSubviews
+          key={currentSong.id}
+          horizontal
+          data={suggestedSongs}
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={{
+            gap: 16,
+            paddingHorizontal: 16,
+          }}
+          keyExtractor={(item) => `${item.type}-${item.id}`}
+          renderItem={({ item, index }) => (
+            <Animated.View
+              entering={FadeInDown.delay(index * 45)
+                .duration(350)
+                .springify()}
+              exiting={FadeOut.duration(180)}
+              layout={LinearTransition.springify()}
+            >
+              <MediaCard
+                item={item}
+                width={cardWidth}
+                type="song"
+                onPress={() => handleMoreLikeThisSongsPress(item)}
+              />
+            </Animated.View>
+          )}
+        />
+      </ScrollFade>
     </View>
   );
 };

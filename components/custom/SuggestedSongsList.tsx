@@ -22,7 +22,7 @@ const SuggestedSongsList = ({ title = "Suggested For You" }: Props) => {
   const cardWidth = Math.max(110, width * 0.1);
   const { playSong } = usePlayer();
   const { updateLastPlayedSong } = useLastPlayedSong();
-  const { addRecent, recents } = useRecentStore();
+  const { addRecent } = useRecentStore();
 
   const recommendationSeedId = useRecentStore(
     (state) => state.recommendationSeedId,
@@ -44,22 +44,8 @@ const SuggestedSongsList = ({ title = "Suggested For You" }: Props) => {
     addRecent(toSongRecent(item));
   };
 
-  if (recents.length > 0 && isPending) {
-    return (
-      <View className="gap-2">
-        <View className="px-4">
-          <Text className="text-white font-bold text-lg tracking-tight">
-            {title}
-          </Text>
-        </View>
-        <View className="h-40 items-center justify-center">
-          <Loader variant="bouncing-bars" color="white" />
-        </View>
-      </View>
-    );
-  }
-
-  if (!suggestedSongs?.length) return null;
+ 
+  if (isPending || suggestedSongs.length === 0) return null;
 
   return (
     <View className="gap-2">
@@ -71,6 +57,11 @@ const SuggestedSongsList = ({ title = "Suggested For You" }: Props) => {
 
       <ScrollFade size={10}>
         <FlatList
+          initialNumToRender={10}
+          maxToRenderPerBatch={5}
+          windowSize={5}
+          updateCellsBatchingPeriod={50}
+          removeClippedSubviews
           horizontal
           data={suggestedSongs}
           showsHorizontalScrollIndicator={false}

@@ -39,6 +39,11 @@ const RecentsList = ({ title = "Recently  Played", onPress }: Props) => {
 
       <ScrollFade size={10}>
         <FlatList
+          initialNumToRender={10}
+          maxToRenderPerBatch={5}
+          windowSize={5}
+          updateCellsBatchingPeriod={50}
+          removeClippedSubviews
           horizontal
           data={recents}
           showsHorizontalScrollIndicator={false}
@@ -55,7 +60,7 @@ const RecentsList = ({ title = "Recently  Played", onPress }: Props) => {
               <RecentsCard
                 width={cardWidth}
                 type={item.type}
-                title={item.title ?? ""}
+                title={item.title ?? item.name ?? ""}
                 subtitle={item.subtitle}
                 image={item.image}
                 onPress={() => onPress(item)}

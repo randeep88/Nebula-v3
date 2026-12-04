@@ -109,7 +109,7 @@ const DetailScreen = ({
   const [searchQuery, setSearchQuery] = useState("");
   const [isTopBarVisible, setIsTopBarVisible] = useState(false);
 
-  const showSearch = songs?.length > 0;
+  const showSearch = songs?.length > 0 && type != "Artist";
 
   const { playSong, playShuffled, togglePlayPause, playing, currentSong } =
     usePlayer();

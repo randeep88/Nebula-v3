@@ -8,6 +8,7 @@ export type RecentItem = {
   id: string;
   type: RecentType;
   title: string;
+  name: string;
   subtitle?: string;
   image?: string;
   data?: any;
@@ -62,7 +63,6 @@ export const useRecentStore = create<RecentState>()(
             ),
           ].slice(0, MAX_RECENTS);
 
-          // Initialize only when no seed exists
           if (!state.recommendationSeedId && item.type === "song") {
             return {
               recents,

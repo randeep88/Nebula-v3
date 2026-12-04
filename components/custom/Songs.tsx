@@ -13,6 +13,7 @@ import PlaylistModal from "./PlaylistModal";
 import { ACCENT } from "@/src/app/(tabs)/(search)";
 import AppToast from "./Toast";
 import { useNetworkStatus } from "@/src/hooks/useNetworkStatus";
+import { SafeImage } from "./SafeImage";
 
 type SongOption = {
   icon: string;
@@ -22,6 +23,7 @@ type SongOption = {
 };
 
 const Songs = ({
+  showOptions = true,
   playlistId,
   showRemoveFromPlaylist = false,
   showAddButton = true,
@@ -31,6 +33,7 @@ const Songs = ({
   handlePlaySong,
   showAddedToLiked = !showAddButton && (isAlbum || isArtist),
 }: {
+  showOptions?: boolean;
   playlistId?: string;
   showRemoveFromPlaylist?: boolean;
   showAddedToLiked?: boolean;
@@ -216,15 +219,17 @@ const Songs = ({
   return (
     <>
       <Item
+        onLongPress={() => setSheetOpen(true)}
         onPress={() => handlePlaySong(item)}
         variant="default"
         className="px-0 py-2"
       >
         {!isAlbum && (
           <Item.Media className="rounded-xs" variant="image">
-            <Image
-              source={{ uri: item?.image?.[2]?.url }}
-              className="w-full h-full"
+            <SafeImage
+              name="song Card"
+              uri={item?.image}
+              style={{ width: "100%", height: "100%" }}
               resizeMode="cover"
             />
           </Item.Media>
@@ -243,7 +248,7 @@ const Songs = ({
               className={`flex-1 font-normal ${playing && "text-primary"}`}
               numberOfLines={1}
             >
-              {item?.name}
+              {item?.name ?? item?.title}
             </Item.Title>
           </View>
           <View className="flex-row items-center gap-1">
@@ -251,7 +256,7 @@ const Songs = ({
               <MaterialIcons name="explicit" color="gray" size={16} />
             )}
             <Item.Description className="flex-1" numberOfLines={1}>
-              {subtitle}
+              {subtitle ?? item?.primary_artists[0]?.name}
             </Item.Description>
           </View>
         </Item.Content>
@@ -267,62 +272,65 @@ const Songs = ({
             </Button>
           )}
 
-          <BottomSheet open={sheetOpen} onOpenChange={setSheetOpen}>
-            <BottomSheet.Trigger>
-              <Button size="sm" variant="ghost">
-                <EllipsisVertical size={20} color="gray" />
-              </Button>
-            </BottomSheet.Trigger>
-            <BottomSheet.Content showClose={false}>
-              <View className="flex-row items-center gap-3 px-0 pb-3">
-                <Image
-                  source={{ uri: item?.image?.[2]?.url }}
-                  style={{ width: 52, height: 52, borderRadius: 6 }}
-                  resizeMode="cover"
-                />
-                <View className="flex-1 min-w-0">
-                  <Text weight="semibold" numberOfLines={1}>
-                    {item?.name}
-                  </Text>
-                  <Text
-                    size="sm"
-                    className="text-muted-foreground"
-                    numberOfLines={1}
-                  >
-                    {subtitle}
-                  </Text>
+          {showOptions && (
+            <BottomSheet open={sheetOpen} onOpenChange={setSheetOpen}>
+              <BottomSheet.Trigger>
+                <Button size="sm" variant="ghost">
+                  <EllipsisVertical size={20} color="gray" />
+                </Button>
+              </BottomSheet.Trigger>
+              <BottomSheet.Content showClose={false}>
+                <View className="flex-row items-center gap-3 px-0 pb-3">
+                  <SafeImage
+                    name="song's bottom sheet"
+                    uri={item?.image}
+                    style={{ width: 52, height: 52, borderRadius: 6 }}
+                    resizeMode="cover"
+                  />
+                  <View className="flex-1 min-w-0">
+                    <Text weight="semibold" numberOfLines={1}>
+                      {item?.name}
+                    </Text>
+                    <Text
+                      size="sm"
+                      className="text-muted-foreground"
+                      numberOfLines={1}
+                    >
+                      {subtitle}
+                    </Text>
+                  </View>
                 </View>
-              </View>
 
-              <View className="h-px bg-border mb-1" />
+                <View className="h-px bg-border mb-1" />
 
-              {options.map((option) => (
-                <Item
-                  disabled={option.label === "Downloading..."}
-                  key={option.label}
-                  variant="default"
-                  className="px-0 py-3 border-0 bg-transparent"
-                  onPress={() => {
-                    setSheetOpen(false);
-                    option.onPress();
-                  }}
-                >
-                  <Item.Media>
-                    <MaterialCommunityIcons
-                      name={option.icon as any}
-                      size={23}
-                      color={option.color ?? "white"}
-                    />
-                  </Item.Media>
-                  <Item.Content>
-                    <Item.Title className="font-normal">
-                      {option.label}
-                    </Item.Title>
-                  </Item.Content>
-                </Item>
-              ))}
-            </BottomSheet.Content>
-          </BottomSheet>
+                {options.map((option) => (
+                  <Item
+                    disabled={option.label === "Downloading..."}
+                    key={option.label}
+                    variant="default"
+                    className="px-0 py-3 border-0 bg-transparent"
+                    onPress={() => {
+                      setSheetOpen(false);
+                      option.onPress();
+                    }}
+                  >
+                    <Item.Media>
+                      <MaterialCommunityIcons
+                        name={option.icon as any}
+                        size={23}
+                        color={option.color ?? "white"}
+                      />
+                    </Item.Media>
+                    <Item.Content>
+                      <Item.Title className="font-normal">
+                        {option.label}
+                      </Item.Title>
+                    </Item.Content>
+                  </Item>
+                ))}
+              </BottomSheet.Content>
+            </BottomSheet>
+          )}
 
           {showAddButton && !isOffline && (
             <Button size="sm" variant="ghost" onPress={toggleLiked}>

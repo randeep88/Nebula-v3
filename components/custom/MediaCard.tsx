@@ -14,7 +14,7 @@ type MediaCardProps = {
 };
 
 const getArtistName = (item: any) => {
-  const artists = item?.artists?.primary;
+  const artists = item?.artists?.primary || item?.primary_artists;
   if (Array.isArray(artists) && artists.length > 0) {
     return artists.map((a: any) => a?.name).join(", ");
   }
